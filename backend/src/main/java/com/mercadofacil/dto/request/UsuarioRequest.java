@@ -22,6 +22,7 @@ public record UsuarioRequest(
         @NotNull(message = "Perfil é obrigatório")
         Usuario.Perfil perfil,
 
+        @Positive(message = "Loja inválida")
         Long lojaId
 
 ) {}

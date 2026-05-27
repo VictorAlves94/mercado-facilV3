@@ -9,7 +9,10 @@ public record FiadoRequest(
     @Size(min = 2, max = 120, message = "Nome deve ter entre 2 e 120 caracteres")
     String nomeCliente,
 
-    @Pattern(regexp = "^\\d{10,11}$", message = "Telefone deve ter 10 ou 11 dígitos")
+    @Pattern(
+            regexp = "^$|^\\(?\\d{2}\\)?\\s?\\d{4,5}-?\\d{4}$",
+            message = "Telefone inválido"
+    )
     String telefoneCliente,
 
     @DecimalMin(value = "0.00", message = "Limite de crédito não pode ser negativo")

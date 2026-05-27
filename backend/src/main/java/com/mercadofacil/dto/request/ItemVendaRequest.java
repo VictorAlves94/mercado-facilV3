@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 
 public record ItemVendaRequest(
 
-    @NotNull(message = "ID do produto é obrigatório")
+        @NotNull(message = "ID do produto é obrigatório")
+        @Positive(message = "Produto inválido")
     Long produtoId,
 
     @NotNull(message = "Quantidade é obrigatória")

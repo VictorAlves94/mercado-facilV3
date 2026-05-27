@@ -8,6 +8,7 @@ import java.time.LocalDate;
 public record DespesaRequest(
 
     @NotNull(message = "Tipo de despesa é obrigatório")
+    @Positive(message = "Tipo de despesa inválido")
     Long tipoDespesaId,
 
     @NotBlank(message = "Descrição é obrigatória")
@@ -20,8 +21,10 @@ public record DespesaRequest(
     BigDecimal valor,
 
     @NotNull(message = "Data da despesa é obrigatória")
+    @PastOrPresent(message = "Data da despesa não pode ser futura")
     LocalDate dataDespesa,
 
+    @NotNull(message = "Forma de pagamento é obrigatória")
     Despesa.FormaPagamentoDespesa formaPagamento,
 
     @Size(max = 500, message = "Observação pode ter no máximo 500 caracteres")

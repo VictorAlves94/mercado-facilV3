@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 public record ProdutoRequest(
 
+     @Size(max = 50, message = "Código de barras deve ter no máximo 50 caracteres")
     String codigoBarras,
 
     @NotBlank(message = "Nome do produto é obrigatório")
@@ -15,12 +16,14 @@ public record ProdutoRequest(
     @Size(max = 255, message = "Descrição deve ter no máximo 255 caracteres")
     String descricao,
 
+     @Size(max = 50, message = "Código de barras deve ter no máximo 50 caracteres")
     Long categoriaId,
 
     @NotNull(message = "Quantidade em estoque é obrigatória")
     @Min(value = 0, message = "Quantidade não pode ser negativa")
     Integer quantidadeEstoque,
 
+     @NotNull(message = "Estoque mínimo é obrigatório")
     @Min(value = 0, message = "Estoque mínimo não pode ser negativo")
     Integer estoqueMinimo,
 

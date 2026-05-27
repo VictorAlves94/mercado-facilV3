@@ -16,6 +16,6 @@ public record AjusteEstoqueRequest(
     MovimentacaoEstoque.TipoMovimentacao tipo,
 
     @NotBlank(message = "Motivo é obrigatório para ajuste de estoque")
-    @Size(max = 255, message = "Motivo deve ter no máximo 255 caracteres")
+    @Size(min = 3, max = 255, message = "Motivo deve ter entre 3 e 255 caracteres")
     String motivo
 ) {}
