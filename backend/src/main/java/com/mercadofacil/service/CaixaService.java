@@ -26,6 +26,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.mercadofacil.entity.AuditLog;
 
 @Slf4j
 @Service
@@ -119,6 +120,37 @@ public class CaixaService {
             caixa.setTotalDinheiro(caixa.getTotalDinheiro().add(request.valor()));
         }
         caixaRepository.save(caixa);
+
+        if (request.tipo() == MovimentacaoCaixa.TipoMovimentacaoCaixa.SANGRIA) {
+
+            auditService.registrar(
+                    AuditLog.TipoAcao.CAIXA_SANGRIA,
+                    "Caixa",
+                    caixa.getId(),
+                    "#" + caixa.getId(),
+                    operador.getNome() +
+                            " realizou sangria no caixa #" + caixa.getId() +
+                            " — R$ " + request.valor() +
+                            " | Motivo: " + request.motivo(),
+                    null,
+                    request.valor().toPlainString()
+            );
+
+        } else {
+
+            auditService.registrar(
+                    AuditLog.TipoAcao.CAIXA_SUPRIMENTO,
+                    "Caixa",
+                    caixa.getId(),
+                    "#" + caixa.getId(),
+                    operador.getNome() +
+                            " realizou suprimento no caixa #" + caixa.getId() +
+                            " — R$ " + request.valor() +
+                            " | Motivo: " + request.motivo(),
+                    null,
+                    request.valor().toPlainString()
+            );
+        }
 
         log.info("💰 {} de R$ {} no caixa #{} — {}",
                 request.tipo(), request.valor(), caixa.getId(), request.motivo());

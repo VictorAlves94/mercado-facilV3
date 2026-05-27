@@ -3,6 +3,7 @@ package com.mercadofacil.service;
 import com.mercadofacil.dto.request.AlterarSenhaRequest;
 import com.mercadofacil.dto.request.UsuarioRequest;
 import com.mercadofacil.dto.response.UsuarioResponse;
+import com.mercadofacil.entity.AuditLog;
 import com.mercadofacil.entity.Loja;
 import com.mercadofacil.entity.Usuario;
 import com.mercadofacil.exception.BusinessException;
@@ -27,6 +28,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder   passwordEncoder;
     private final LojaRepository    lojaRepository;
+    private final AuditService auditService;
 
     public List<UsuarioResponse> listarTodos() {
         return usuarioRepository.findAll().stream()
@@ -61,9 +63,19 @@ public class UsuarioService {
                 .build();
 
         Usuario salvo = usuarioRepository.save(usuario);
+        auditService.registrar(
+                AuditLog.TipoAcao.USUARIO_CRIADO,
+                "Usuario",
+                salvo.getId(),
+                salvo.getEmail(),
+                "Usuário criado: " + salvo.getNome() + " (" + salvo.getPerfil() + ")",
+                null,
+                salvo.getEmail()
+        );
         log.info("✅ Usuário criado: {} ({})", salvo.getNome(), salvo.getPerfil());
         return UsuarioResponse.from(salvo);
     }
+
 
     @Transactional
     public UsuarioResponse atualizar(Long id, UsuarioRequest request) {
@@ -75,9 +87,15 @@ public class UsuarioService {
 
         Usuario usuario = findOrThrow(id);
 
+        String antes = usuario.getNome()
+                + " | " + usuario.getEmail()
+                + " | " + usuario.getPerfil();
+
         usuarioRepository.findByEmail(request.email())
                 .filter(u -> !u.getId().equals(id))
-                .ifPresent(u -> { throw new BusinessException("Email já em uso por outro usuário."); });
+                .ifPresent(u -> {
+                    throw new BusinessException("Email já em uso por outro usuário.");
+                });
 
         Loja loja = resolverLoja(request.lojaId());
 
@@ -90,7 +108,23 @@ public class UsuarioService {
             usuario.setSenha(passwordEncoder.encode(request.senha()));
         }
 
-        return UsuarioResponse.from(usuarioRepository.save(usuario));
+        Usuario salvo = usuarioRepository.save(usuario);
+
+        String depois = salvo.getNome()
+                + " | " + salvo.getEmail()
+                + " | " + salvo.getPerfil();
+
+        auditService.registrar(
+                AuditLog.TipoAcao.USUARIO_EDITADO,
+                "Usuario",
+                salvo.getId(),
+                salvo.getEmail(),
+                "Usuário editado: " + salvo.getNome(),
+                antes,
+                depois
+        );
+
+        return UsuarioResponse.from(salvo);
     }
 
     @Transactional
@@ -108,6 +142,15 @@ public class UsuarioService {
 
         usuario.setSenha(passwordEncoder.encode(request.novaSenha()));
         usuarioRepository.save(usuario);
+        auditService.registrar(
+                AuditLog.TipoAcao.SENHA_ALTERADA,
+                "Usuario",
+                usuario.getId(),
+                usuario.getEmail(),
+                "Senha alterada pelo usuário",
+                null,
+                null
+        );
         log.info("🔑 Senha alterada para usuário: {}", email);
     }
 
@@ -125,6 +168,15 @@ public class UsuarioService {
 
         usuario.setAtivo(ativo);
         usuarioRepository.save(usuario);
+        auditService.registrar(
+                AuditLog.TipoAcao.USUARIO_DESATIVADO,
+                "Usuario",
+                usuario.getId(),
+                usuario.getEmail(),
+                "Usuário " + (ativo ? "ativado" : "desativado"),
+                null,
+                ativo ? "ATIVO" : "INATIVO"
+        );
         log.info("👤 Usuário {} {}", usuario.getEmail(), ativo ? "ativado" : "desativado");
     }
 

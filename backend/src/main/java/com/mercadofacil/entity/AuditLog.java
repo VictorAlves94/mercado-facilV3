@@ -2,8 +2,6 @@ package com.mercadofacil.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -64,7 +62,13 @@ public class AuditLog {
         CAIXA_ABERTO, CAIXA_FECHADO,
         DESPESA_LANCADA, DESPESA_EDITADA, DESPESA_EXCLUIDA,
         FIADO_DEBITO, FIADO_PAGAMENTO, FIADO_QUITADO, FIADO_BLOQUEADO,
-        LOGIN_REALIZADO, LOGIN_FALHOU
+        LOGIN_REALIZADO, LOGIN_FALHOU,FIADO_LIMITE_ALTERADO,
+        CAIXA_SANGRIA,
+        CAIXA_SUPRIMENTO,
+        USUARIO_CRIADO,
+        USUARIO_EDITADO,
+        USUARIO_DESATIVADO,
+        SENHA_ALTERADA
     }
 
 }

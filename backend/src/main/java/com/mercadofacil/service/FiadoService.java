@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import com.mercadofacil.entity.AuditLog;
 
 @Slf4j
 @Service
@@ -28,6 +29,7 @@ public class FiadoService {
     private final LancamentoFiadoRepository lancamentoFiadoRepository;
     private final UsuarioRepository usuarioRepository;
     private final LojaService lojaService;
+    private final AuditService auditService;
 
     // ─── Consultas ────────────────────────────────────────────────────────────
 
@@ -84,6 +86,15 @@ public class FiadoService {
                 .build();
 
         Fiado salvo = fiadoRepository.save(fiado);
+        auditService.registrar(
+                AuditLog.TipoAcao.FIADO_DEBITO,
+                "Fiado",
+                salvo.getId(),
+                salvo.getNomeCliente(),
+                "Fiado criado para cliente " + salvo.getNomeCliente(),
+                null,
+                "Limite: R$ " + salvo.getLimiteCredito()
+        );
         log.info("📒 Fiado criado para cliente: {} (ID {})", salvo.getNomeCliente(), salvo.getId());
         return FiadoResponse.from(salvo);
     }
@@ -149,7 +160,38 @@ public class FiadoService {
                 .registradoPor(operador)
                 .build();
 
-        return LancamentoFiadoResponse.from(lancamentoFiadoRepository.save(lancamento));
+        LancamentoFiado salvo = lancamentoFiadoRepository.save(lancamento);
+
+        if (request.tipo() == LancamentoFiado.TipoLancamento.DEBITO) {
+
+            auditService.registrar(
+                    AuditLog.TipoAcao.FIADO_DEBITO,
+                    "Fiado",
+                    fiado.getId(),
+                    fiado.getNomeCliente(),
+                    operador.getNome() +
+                            " lançou débito de R$ " + request.valor() +
+                            " para " + fiado.getNomeCliente(),
+                    null,
+                    fiado.getSaldoDevedor().toPlainString()
+            );
+
+        } else {
+
+            auditService.registrar(
+                    AuditLog.TipoAcao.FIADO_PAGAMENTO,
+                    "Fiado",
+                    fiado.getId(),
+                    fiado.getNomeCliente(),
+                    operador.getNome() +
+                            " registrou pagamento de R$ " + request.valor() +
+                            " para " + fiado.getNomeCliente(),
+                    null,
+                    fiado.getSaldoDevedor().toPlainString()
+            );
+        }
+
+        return LancamentoFiadoResponse.from(salvo);
     }
 
     // ─── Gestão de Status ─────────────────────────────────────────────────────
@@ -161,6 +203,15 @@ public class FiadoService {
             throw new BusinessException("Fiado já está bloqueado.");
         }
         fiado.setStatus(Fiado.StatusFiado.BLOQUEADO);
+        auditService.registrar(
+                AuditLog.TipoAcao.FIADO_BLOQUEADO,
+                "Fiado",
+                fiado.getId(),
+                fiado.getNomeCliente(),
+                "Fiado bloqueado para cliente " + fiado.getNomeCliente(),
+                "ATIVO",
+                "BLOQUEADO"
+        );
         log.warn("🚫 Fiado bloqueado: cliente '{}'", fiado.getNomeCliente());
         return FiadoResponse.from(fiadoRepository.save(fiado));
     }
@@ -169,6 +220,15 @@ public class FiadoService {
     public FiadoResponse desbloquear(Long id) {
         Fiado fiado = findOrThrow(id);
         fiado.setStatus(Fiado.StatusFiado.ATIVO);
+        auditService.registrar(
+                AuditLog.TipoAcao.FIADO_BLOQUEADO,
+                "Fiado",
+                fiado.getId(),
+                fiado.getNomeCliente(),
+                "Fiado desbloqueado para cliente " + fiado.getNomeCliente(),
+                "BLOQUEADO",
+                "ATIVO"
+        );
         return FiadoResponse.from(fiadoRepository.save(fiado));
     }
 
@@ -177,6 +237,15 @@ public class FiadoService {
         Fiado fiado = findOrThrow(id);
         fiado.setSaldoDevedor(BigDecimal.ZERO);
         fiado.setStatus(Fiado.StatusFiado.QUITADO);
+        auditService.registrar(
+                AuditLog.TipoAcao.FIADO_QUITADO,
+                "Fiado",
+                fiado.getId(),
+                fiado.getNomeCliente(),
+                "Fiado quitado manualmente",
+                null,
+                "QUITADO"
+        );
         log.info("✅ Fiado quitado manualmente: cliente '{}'", fiado.getNomeCliente());
         return FiadoResponse.from(fiadoRepository.save(fiado));
     }
@@ -188,6 +257,15 @@ public class FiadoService {
             throw new BusinessException("Fiado já está ativo.");
         }
         fiado.setStatus(Fiado.StatusFiado.ATIVO);
+        auditService.registrar(
+                AuditLog.TipoAcao.FIADO_BLOQUEADO,
+                "Fiado",
+                fiado.getId(),
+                fiado.getNomeCliente(),
+                "Fiado reativado",
+                null,
+                "ATIVO"
+        );
         return FiadoResponse.from(fiadoRepository.save(fiado));
     }
 
