@@ -56,6 +56,15 @@ class FinanceiroServiceTest {
         when(ctx.getAuthentication()).thenReturn(auth);
         SecurityContextHolder.setContext(ctx);
         when(usuarioRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(operadorMock));
+        lenient().when(lojaService.getLojaIdDoUsuario()).thenReturn(1L);
+        lenient().when(despesaRepository.findTotalAgrupadoPorTipoPorLoja(any(), any(), any()))
+                .thenReturn(List.of());
+        lenient().when(despesaRepository.findTotalPorDiaPorLoja(any(), any(), any()))
+                .thenReturn(List.of());
+        lenient().when(fiadoRepository.sumSaldoDevedorAtivoPorLoja(any()))
+                .thenReturn(BigDecimal.ZERO);
+        lenient().when(fiadoRepository.countClientesComSaldoAtivoPorLoja(any()))
+                .thenReturn(0L);
     }
 
     // ─── Lançar Despesa ───────────────────────────────────────────────────────
@@ -103,16 +112,16 @@ class FinanceiroServiceTest {
 
         @BeforeEach
         void mockRepositories() {
-            when(vendaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("3000.00"));
-            when(vendaRepository.countFinalizadasNoPeriodo(any(), any(), any())).thenReturn(50L);
-            when(despesaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("800.00"));
-            when(despesaRepository.findTotalAgrupadoPorTipo(any(), any())).thenReturn(List.of(
+            when(vendaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(new BigDecimal("3000.00"));
+            when(vendaRepository.countFinalizadasNoPeriodoPorLoja(any(), any(), any())).thenReturn(50L);
+            when(despesaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(new BigDecimal("800.00"));
+            when(despesaRepository.findTotalAgrupadoPorTipoPorLoja(any(), any(), any())).thenReturn(List.of(
                     new Object[]{"Energia Elétrica", new BigDecimal("300.00"), 1L},
                     new Object[]{"Funcionário", new BigDecimal("500.00"), 1L}
             ));
             when(despesaRepository.findTotalPorDia(any(), any())).thenReturn(List.of());
-            when(fiadoRepository.sumSaldoDevedorAtivo()).thenReturn(new BigDecimal("150.00"));
-            when(fiadoRepository.countClientesComSaldoAtivo()).thenReturn(3L);
+            when(fiadoRepository.sumSaldoDevedorAtivoPorLoja(any())).thenReturn(new BigDecimal("150.00"));
+            when(fiadoRepository.countClientesComSaldoAtivoPorLoja(any())).thenReturn(3L);
         }
 
         @Test
@@ -172,8 +181,8 @@ class FinanceiroServiceTest {
         @Test
         @DisplayName("Margem deve ser zero quando não há vendas")
         void gerarRelatorio_semVendas_margemZero() {
-            when(vendaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(BigDecimal.ZERO);
-            when(vendaRepository.countFinalizadasNoPeriodo(any(), any(), any())).thenReturn(0L);
+            when(vendaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(BigDecimal.ZERO);
+            when(vendaRepository.countFinalizadasNoPeriodoPorLoja(any(), any(), any())).thenReturn(0L);
 
             LocalDate ontem = LocalDate.now().minusDays(1);
             RelatorioFinanceiroResponse rel = financeiroService.gerarRelatorio(ontem, ontem);
@@ -191,8 +200,8 @@ class FinanceiroServiceTest {
         @Test
         @DisplayName("Saldo positivo quando vendas superam despesas")
         void getSaldoHoje_vendasMaiores_situacaoPositiva() {
-            when(vendaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("1200.00"));
-            when(despesaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("300.00"));
+            when(vendaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(new BigDecimal("1200.00"));
+            when(despesaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(new BigDecimal("300.00"));
 
             var saldo = financeiroService.getSaldoHoje();
 
@@ -203,8 +212,8 @@ class FinanceiroServiceTest {
         @Test
         @DisplayName("Saldo negativo quando despesas superam vendas")
         void getSaldoHoje_despesasMaiores_situacaoNegativa() {
-            when(vendaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("100.00"));
-            when(despesaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("500.00"));
+            when(vendaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(new BigDecimal("100.00"));
+            when(despesaRepository.sumTotalNoPeriodoPorLoja(any(), any(), any())).thenReturn(new BigDecimal("500.00"));
 
             var saldo = financeiroService.getSaldoHoje();
 
