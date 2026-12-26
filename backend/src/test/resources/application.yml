@@ -1,0 +1,5 @@
+# Configuração apenas para testes — nenhum segredo real aqui.
+app:
+  jwt:
+    secret: test-only-secret-for-automated-tests-0123456789
+    expiration: 86400000

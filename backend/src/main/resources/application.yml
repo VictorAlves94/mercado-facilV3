@@ -28,6 +28,14 @@ app:
     expiration: ${JWT_EXPIRATION:86400000}   # 1 dia em ms
   estoque:
     alerta-minimo: 10
+  admin:
+    # Primeiro administrador: defina APP_ADMIN_EMAIL e APP_ADMIN_PASSWORD
+    # no ambiente. Sem essas variáveis, nenhum admin é criado.
+    email: ${APP_ADMIN_EMAIL:}
+    password: ${APP_ADMIN_PASSWORD:}
+  seed:
+    # Lojas de exemplo só com APP_SEED_LOJAS=true (desenvolvimento).
+    lojas: ${APP_SEED_LOJAS:false}
   versao: 1.0.0
 
 ---

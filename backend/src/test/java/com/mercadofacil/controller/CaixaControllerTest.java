@@ -10,6 +10,7 @@ import com.mercadofacil.dto.response.ResumoFechamentoCaixaResponse;
 import com.mercadofacil.entity.MovimentacaoCaixa;
 import com.mercadofacil.exception.CaixaException;
 import com.mercadofacil.service.CaixaService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -36,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CaixaControllerTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired WebApplicationContext webApplicationContext;
     @Autowired ObjectMapper objectMapper;
     @MockBean CaixaService caixaService;
     @MockBean com.mercadofacil.security.JwtService jwtService;
@@ -64,6 +69,14 @@ class CaixaControllerTest {
     }
 
     // ── GET /status ───────────────────────────────────────────────────────────
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .defaultRequest(get("/").header("X-Loja-Id", "1"))
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @WithMockUser

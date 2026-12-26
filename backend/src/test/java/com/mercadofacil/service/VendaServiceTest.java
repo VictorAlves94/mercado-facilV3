@@ -39,6 +39,7 @@ class VendaServiceTest {
     @Mock CaixaService caixaService;
     @Mock EstoqueService estoqueService;
     @Mock AuditService auditService;
+    @Mock LojaService lojaService;
     @InjectMocks VendaService vendaService;
 
     private Produto produtoMock;

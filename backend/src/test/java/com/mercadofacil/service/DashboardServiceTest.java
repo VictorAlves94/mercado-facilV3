@@ -5,6 +5,7 @@ import com.mercadofacil.repository.CaixaRepository;
 import com.mercadofacil.repository.DespesaRepository;
 import com.mercadofacil.repository.ProdutoRepository;
 import com.mercadofacil.repository.VendaRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,11 @@ class DashboardServiceTest {
     @InjectMocks DashboardService dashboardService;
 
     private static final Long LOJA_ID = 1L;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(lojaService.resolverLojaId(any())).thenReturn(LOJA_ID);
+    }
 
     @Test
     @DisplayName("Resumo do dia deve calcular lucro corretamente")
@@ -93,7 +99,7 @@ class DashboardServiceTest {
     @Test
     @DisplayName("Quando lojaId for null deve usar lojaId do usuário logado")
     void getResumoHoje_semLojaIdParam_usaLojaDoUsuario() {
-        when(lojaService.getLojaIdDoUsuario()).thenReturn(LOJA_ID);
+        when(lojaService.resolverLojaId(null)).thenReturn(LOJA_ID);
         when(vendaRepository.sumTotalNoPeriodo(any(), any(), eq(LOJA_ID)))
                 .thenReturn(BigDecimal.ZERO);
         when(vendaRepository.countFinalizadasNoPeriodo(any(), any(), eq(LOJA_ID)))
@@ -107,10 +113,10 @@ class DashboardServiceTest {
         when(caixaRepository.existsByStatusAndLojaId(Caixa.StatusCaixa.ABERTO, LOJA_ID))
                 .thenReturn(false);
 
-        // Passa null — service deve fazer fallback para lojaService.getLojaIdDoUsuario()
+        // Passa null — service deve resolver a loja do usuário logado
         var resumo = dashboardService.getResumoHoje(null);
 
-        verify(lojaService).getLojaIdDoUsuario();
+        verify(lojaService).resolverLojaId(null);
         assertThat(resumo).isNotNull();
     }
 }

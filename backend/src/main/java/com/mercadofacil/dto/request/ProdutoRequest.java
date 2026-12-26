@@ -16,7 +16,6 @@ public record ProdutoRequest(
     @Size(max = 255, message = "Descrição deve ter no máximo 255 caracteres")
     String descricao,
 
-     @Size(max = 50, message = "Código de barras deve ter no máximo 50 caracteres")
     Long categoriaId,
 
     @NotNull(message = "Quantidade em estoque é obrigatória")

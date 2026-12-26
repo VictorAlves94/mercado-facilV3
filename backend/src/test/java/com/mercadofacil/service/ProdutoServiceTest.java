@@ -156,7 +156,7 @@ class ProdutoServiceTest {
         @Test
         @DisplayName("Listar deve retornar página com produtos ativos")
         void listar_retornaPaginaComProdutos() {
-            when(produtoRepository.buscarProdutos(any(), any(),any(), any(Pageable.class)))
+            when(produtoRepository.listarProdutos(any(), any(), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(produtoMock)));
 
             var page = produtoService.listar(null, null,null, 0, 20);

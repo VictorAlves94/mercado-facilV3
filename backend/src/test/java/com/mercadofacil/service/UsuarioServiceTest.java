@@ -33,6 +33,8 @@ class UsuarioServiceTest {
 
     @Mock UsuarioRepository usuarioRepository;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock com.mercadofacil.repository.LojaRepository lojaRepository;
+    @Mock AuditService auditService;
     @InjectMocks UsuarioService usuarioService;
 
     private Usuario adminMock;
@@ -67,7 +69,7 @@ class UsuarioServiceTest {
         @Test
         @DisplayName("Deve lançar exceção se email já cadastrado")
         void criar_emailDuplicado_lancaBusinessException() {
-            var req = new UsuarioRequest("Outro", "admin@caixabsb.com", "123456", Usuario.Perfil.OPERADOR, null);
+            var req = new UsuarioRequest("Outro", "admin@caixabsb.com", "senha123", Usuario.Perfil.OPERADOR, null);
             when(usuarioRepository.existsByEmail("admin@caixabsb.com")).thenReturn(true);
 
             assertThatThrownBy(() -> usuarioService.criar(req))

@@ -50,7 +50,7 @@ public class ProdutoService {
  public PageResponse<ProdutoResponse> listar(String busca, Long categoriaId,
                                             Long lojaId, int pagina, int tamanho) {
 
-    Long lojaFiltro = lojaId != null ? lojaId : lojaService.getLojaIdDoUsuario();
+    Long lojaFiltro = lojaService.resolverLojaId(lojaId);
 
     Pageable pageable = PageRequest.of(pagina, tamanho, Sort.by("nome").ascending());
 
