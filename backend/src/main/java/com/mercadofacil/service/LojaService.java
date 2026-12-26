@@ -11,6 +11,7 @@ import com.mercadofacil.repository.LojaRepository;
 import com.mercadofacil.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -43,28 +44,53 @@ public class LojaService {
     }
 
     /**
-     * Retorna o ID da loja da requisição atual.
-     * Prioridade:
-     *   1. Header X-Loja-Id (LojaContext — populado pelo LojaFilter)
-     *   2. Loja vinculada ao usuário logado no banco
-     *   3. null → ADMIN sem loja = acesso global
+     * Retorna o ID da loja da requisição atual, validando o vínculo do
+     * usuário autenticado. O header X-Loja-Id nunca é aceito sozinho:
+     * ADMIN pode escolher a loja; GERENTE/OPERADOR só acessam a loja
+     * vinculada ao próprio usuário.
      */
     public Long getLojaIdDoUsuario() {
-        // 1. Header X-Loja-Id tem prioridade
-        Long lojaIdHeader = LojaContext.get();
-        if (lojaIdHeader != null) return lojaIdHeader;
+        return resolverLojaId(LojaContext.get());
+    }
 
-        // 2. Fallback: loja do usuário logado
-        try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth == null || !auth.isAuthenticated() || auth.getName() == null) return null;
-            return usuarioRepository.findByEmail(auth.getName())
-                    .map(Usuario::getLojaAtual)
-                    .map(Loja::getId)
-                    .orElse(null);
-        } catch (Exception e) {
+    /**
+     * Resolve a loja efetiva a partir de um ID solicitado (header ou
+     * parâmetro), aplicando a mesma validação de vínculo.
+     * Sem ID solicitado, usa a loja do usuário; ADMIN sem loja vinculada
+     * retorna null (acesso global).
+     */
+    public Long resolverLojaId(Long lojaIdSolicitada) {
+        Usuario usuario = usuarioAutenticado();
+        if (usuario == null) {
+            if (lojaIdSolicitada != null) {
+                throw new AccessDeniedException("Usuário não autenticado.");
+            }
             return null;
         }
+
+        Long lojaDoUsuario = usuario.getLojaAtual() != null
+                ? usuario.getLojaAtual().getId() : null;
+
+        if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
+            return lojaIdSolicitada != null ? lojaIdSolicitada : lojaDoUsuario;
+        }
+
+        if (lojaDoUsuario == null) {
+            throw new AccessDeniedException("Usuário sem loja vinculada.");
+        }
+        if (lojaIdSolicitada != null && !lojaIdSolicitada.equals(lojaDoUsuario)) {
+            throw new AccessDeniedException("Sem acesso à loja solicitada.");
+        }
+        return lojaDoUsuario;
+    }
+
+    private Usuario usuarioAutenticado() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null
+                || "anonymousUser".equals(auth.getName())) {
+            return null;
+        }
+        return usuarioRepository.findByEmail(auth.getName()).orElse(null);
     }
 
     /**

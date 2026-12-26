@@ -34,8 +34,8 @@ public class DashboardService {
         LocalDateTime inicio = hoje.atStartOfDay();
         LocalDateTime fim    = hoje.plusDays(1).atStartOfDay();
 
-        // Se não veio lojaId no param, usa o do usuário logado como fallback
-        Long idLoja = (lojaId != null) ? lojaId : lojaService.getLojaIdDoUsuario();
+        // Valida o vínculo do usuário com a loja solicitada (ou usa a dele)
+        Long idLoja = lojaService.resolverLojaId(lojaId);
 
         // Vendas — agora filtradas por loja
         BigDecimal totalVendas = vendaRepository.sumTotalNoPeriodo(inicio, fim, idLoja);

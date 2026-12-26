@@ -88,9 +88,18 @@ CREATE DATABASE caixabsbdb;
 CREATE USER postgres WITH PASSWORD '<sua-senha>';
 
 GRANT ALL PRIVILEGES ON DATABASE caixabsbdb TO postgres;
-🔑 Usuários de teste
+🔑 Primeiro administrador
 
-Crie os usuários de teste localmente (seed/perfil de desenvolvimento) e não publique credenciais reais neste README.
+Não existe usuário/senha padrão no código. Para criar o primeiro
+administrador, defina no ambiente (nunca commite os valores):
+
+```bash
+export APP_ADMIN_EMAIL='seu-email@exemplo.com'
+export APP_ADMIN_PASSWORD='<senha-forte-com-12-ou-mais-caracteres>'
+```
+
+Sem essas variáveis, nenhum administrador é criado na inicialização.
+As lojas de exemplo só são criadas com `APP_SEED_LOJAS=true`.
 
 📁 Estrutura do Projeto
 mercadofacil/
