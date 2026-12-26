@@ -57,7 +57,7 @@ export DB_HOST=localhost
 export DB_PORT=5432
 export DB_NAME=caixabsbdb
 export DB_USER=postgres
-export DB_PASS=123456
+export DB_PASS='<sua-senha>'
 
 mvn spring-boot:run -Dspring-boot.run.profiles=prod
 🎨 Front-end
@@ -85,15 +85,13 @@ Senha:
 PROD — PostgreSQL
 CREATE DATABASE caixabsbdb;
 
-CREATE USER postgres WITH PASSWORD '123456';
+CREATE USER postgres WITH PASSWORD '<sua-senha>';
 
 GRANT ALL PRIVILEGES ON DATABASE caixabsbdb TO postgres;
-🔑 Usuários de Teste
-Usuário	Email	Senha	Perfil
-Administrador	admin@caixabsb.com
-	admin123	ADMIN
-Operador	operador@caixabsb.com
-	operador123	OPERADOR
+🔑 Usuários de teste
+
+Crie os usuários de teste localmente (seed/perfil de desenvolvimento) e não publique credenciais reais neste README.
+
 📁 Estrutura do Projeto
 mercadofacil/
 ├── backend/
