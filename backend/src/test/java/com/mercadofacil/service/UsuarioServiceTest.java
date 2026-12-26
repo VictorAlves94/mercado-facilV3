@@ -33,6 +33,8 @@ class UsuarioServiceTest {
 
     @Mock UsuarioRepository usuarioRepository;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock com.mercadofacil.repository.LojaRepository lojaRepository;
+    @Mock AuditService auditService;
     @InjectMocks UsuarioService usuarioService;
 
     private Usuario adminMock;

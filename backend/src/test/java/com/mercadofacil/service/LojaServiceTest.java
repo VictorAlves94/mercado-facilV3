@@ -50,7 +50,7 @@ class LojaServiceTest {
             loja.setId(lojaId);
             usuario.setLojaAtual(loja);
         }
-        when(usuarioRepository.findByEmail("usuario@teste.local"))
+        org.mockito.Mockito.lenient().when(usuarioRepository.findByEmail("usuario@teste.local"))
                 .thenReturn(Optional.of(usuario));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(

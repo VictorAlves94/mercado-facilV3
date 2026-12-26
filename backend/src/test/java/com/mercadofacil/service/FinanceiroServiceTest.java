@@ -38,16 +38,14 @@ class FinanceiroServiceTest {
     @Mock FiadoRepository fiadoRepository;
     @Mock UsuarioRepository usuarioRepository;
     @Mock LojaService lojaService;
-    @InjectMocks FinanceiroService financeiroService;
     @Mock AuditService auditService;
+    @InjectMocks FinanceiroService financeiroService;
 
     private TipoDespesa tipoMock;
     private Usuario operadorMock;
 
     @BeforeEach
     void setUp() {
-
-            ReflectionTestUtils.setField(financeiroService, "auditService", auditService);
 
         tipoMock = TipoDespesa.builder().id(1L).nome("Energia Elétrica").ativo(true).build();
         operadorMock = Usuario.builder().id(1L).nome("Admin").email("admin@test.com").build();

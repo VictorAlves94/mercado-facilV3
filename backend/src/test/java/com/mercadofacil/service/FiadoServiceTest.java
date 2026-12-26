@@ -33,6 +33,8 @@ class FiadoServiceTest {
     @Mock FiadoRepository fiadoRepository;
     @Mock LancamentoFiadoRepository lancamentoFiadoRepository;
     @Mock UsuarioRepository usuarioRepository;
+    @Mock LojaService lojaService;
+    @Mock AuditService auditService;
     @InjectMocks FiadoService fiadoService;
 
     private Usuario operadorMock;

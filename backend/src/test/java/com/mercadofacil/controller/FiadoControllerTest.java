@@ -15,6 +15,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -32,13 +35,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class FiadoControllerTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired WebApplicationContext webApplicationContext;
     @Autowired ObjectMapper objectMapper;
+    @MockBean com.mercadofacil.security.JwtService jwtService;
+    @MockBean com.mercadofacil.repository.UsuarioRepository usuarioRepository;
     @MockBean FiadoService fiadoService;
 
     private FiadoResponse fiadoMock;
 
     @BeforeEach
     void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .defaultRequest(get("/").header("X-Loja-Id", "1"))
+                .apply(springSecurity())
+                .build();
         fiadoMock = new FiadoResponse(1L, "João Silva", "61999999999",
                 new BigDecimal("50.00"), new BigDecimal("200.00"),
                 "ATIVO", LocalDate.now(), "Admin", LocalDateTime.now());

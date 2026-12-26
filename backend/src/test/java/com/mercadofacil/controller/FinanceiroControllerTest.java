@@ -13,6 +13,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -30,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class FinanceiroControllerTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired WebApplicationContext webApplicationContext;
     @Autowired ObjectMapper objectMapper;
     @MockBean FinanceiroService financeiroService;
 
@@ -43,6 +47,10 @@ class FinanceiroControllerTest {
 
     @BeforeEach
     void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .defaultRequest(get("/").header("X-Loja-Id", "1"))
+                .apply(springSecurity())
+                .build();
         despesaMock = new DespesaResponse(1L, 1L, "Energia Elétrica",
                 "Conta de março", new BigDecimal("280.50"),
                 LocalDate.now(), "BOLETO", null, "Admin", LocalDateTime.now());
