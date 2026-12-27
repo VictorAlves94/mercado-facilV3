@@ -2,6 +2,10 @@ package com.mercadofacil.service;
 
 import com.mercadofacil.dto.request.AbrirCaixaRequest;
 import com.mercadofacil.dto.request.FecharCaixaRequest;
+import com.mercadofacil.dto.request.MovimentacaoCaixaRequest;
+import com.mercadofacil.entity.MovimentacaoCaixa;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.mercadofacil.dto.response.CaixaResponse;
 import com.mercadofacil.dto.response.ResumoFechamentoCaixaResponse;
 import com.mercadofacil.entity.Caixa;
@@ -44,6 +48,7 @@ class CaixaServiceTest {
     @Mock LojaService      lojaService;          // ← adicionado
     @Mock
     MovimentacaoCaixaRepository movimentacaoCaixaRepository;
+    @Mock PasswordEncoder passwordEncoder;
     @InjectMocks CaixaService caixaService;
 
     private static final Long   LOJA_ID       = 1L;
@@ -186,6 +191,99 @@ class CaixaServiceTest {
             assertThatThrownBy(() ->
                     caixaService.fechar(new FecharCaixaRequest(BigDecimal.ZERO, null)))
                     .isInstanceOf(CaixaException.class);
+        }
+    }
+
+    // ─── Sangria/Suprimento: autorização ─────────────────────────────────────
+
+    @Nested @DisplayName("Movimentação de Caixa — Autorização")
+    class MovimentacaoAutorizacao {
+
+        private Usuario usuarioComPerfil(Usuario.Perfil perfil, String email) {
+            return Usuario.builder().id(9L).nome("Usuário " + perfil)
+                    .email(email).senha("hash").perfil(perfil).lojaAtual(lojaMock).build();
+        }
+
+        private void prepararCaixaAberto() {
+            caixaAbertoMock.setTotalSangrias(BigDecimal.ZERO);
+            caixaAbertoMock.setTotalSuprimentos(BigDecimal.ZERO);
+            when(caixaRepository.findByStatusAndLojaId(Caixa.StatusCaixa.ABERTO, LOJA_ID))
+                    .thenReturn(Optional.of(caixaAbertoMock));
+            when(movimentacaoCaixaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(caixaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        }
+
+        @Test
+        @DisplayName("Operador sem autorização do gerente não consegue fazer sangria")
+        void operadorSemAutorizacao_sangriaNegada() {
+            operadorMock.setPerfil(Usuario.Perfil.OPERADOR);
+            prepararCaixaAberto();
+            var req = new MovimentacaoCaixaRequest(
+                    MovimentacaoCaixa.TipoMovimentacaoCaixa.SANGRIA,
+                    new BigDecimal("100.00"), "Retirada para cofre");
+
+            assertThatThrownBy(() -> caixaService.registrarMovimentacao(req))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage("Você não tem autorização para esta operação. "
+                            + "Autorização do gerente necessária.");
+            verify(movimentacaoCaixaRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Operador com autorização válida de gerente consegue fazer sangria")
+        void operadorComAutorizacaoGerente_sangriaPermitida() {
+            operadorMock.setPerfil(Usuario.Perfil.OPERADOR);
+            prepararCaixaAberto();
+            Usuario gerente = usuarioComPerfil(Usuario.Perfil.GERENTE, "gerente@test.com");
+            when(usuarioRepository.findByEmail("gerente@test.com")).thenReturn(Optional.of(gerente));
+            when(passwordEncoder.matches("senha-gerente", "hash")).thenReturn(true);
+
+            var req = new MovimentacaoCaixaRequest(
+                    MovimentacaoCaixa.TipoMovimentacaoCaixa.SANGRIA,
+                    new BigDecimal("100.00"), "Retirada para cofre",
+                    "gerente@test.com", "senha-gerente");
+
+            var resp = caixaService.registrarMovimentacao(req);
+
+            assertThat(resp.tipo()).isEqualTo("SANGRIA");
+            assertThat(caixaAbertoMock.getTotalSangrias()).isEqualByComparingTo("100.00");
+            verify(movimentacaoCaixaRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("Operador com senha de autorização errada é negado")
+        void operadorSenhaAutorizacaoErrada_negado() {
+            operadorMock.setPerfil(Usuario.Perfil.OPERADOR);
+            prepararCaixaAberto();
+            Usuario gerente = usuarioComPerfil(Usuario.Perfil.GERENTE, "gerente@test.com");
+            when(usuarioRepository.findByEmail("gerente@test.com")).thenReturn(Optional.of(gerente));
+            when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
+
+            var req = new MovimentacaoCaixaRequest(
+                    MovimentacaoCaixa.TipoMovimentacaoCaixa.SANGRIA,
+                    new BigDecimal("100.00"), "Retirada para cofre",
+                    "gerente@test.com", "errada");
+
+            assertThatThrownBy(() -> caixaService.registrarMovimentacao(req))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage("Autorização não aceita: e-mail ou senha do gerente "
+                            + "incorretos. Tente novamente.");
+            verify(movimentacaoCaixaRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Gerente faz sangria sem autorização extra")
+        void gerenteSemAutorizacaoExtra_sangriaPermitida() {
+            operadorMock.setPerfil(Usuario.Perfil.GERENTE);
+            prepararCaixaAberto();
+            var req = new MovimentacaoCaixaRequest(
+                    MovimentacaoCaixa.TipoMovimentacaoCaixa.SANGRIA,
+                    new BigDecimal("50.00"), "Retirada para cofre");
+
+            var resp = caixaService.registrarMovimentacao(req);
+
+            assertThat(resp.tipo()).isEqualTo("SANGRIA");
+            verify(movimentacaoCaixaRepository).save(any());
         }
     }
 
