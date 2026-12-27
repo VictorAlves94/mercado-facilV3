@@ -18,7 +18,9 @@ import com.mercadofacil.repository.UsuarioRepository;
 import com.mercadofacil.repository.VendaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ public class CaixaService {
     private final AuditService auditService;
     private final MovimentacaoCaixaRepository movimentacaoCaixaRepository;
     private final LojaService lojaService;
+    private final PasswordEncoder passwordEncoder;
 
 
 
@@ -101,6 +104,7 @@ public class CaixaService {
     public MovimentacaoCaixaResponse registrarMovimentacao(MovimentacaoCaixaRequest request) {
         Caixa caixa = getCaixaAbertoEntity();
         Usuario operador = getUsuarioLogado();
+        Usuario autorizador = validarAutorizacaoMovimentacao(request, operador, caixa);
 
         MovimentacaoCaixa mov = MovimentacaoCaixa.builder()
                 .caixa(caixa)
@@ -130,6 +134,7 @@ public class CaixaService {
                     "#" + caixa.getId(),
                     operador.getNome() +
                             " realizou sangria no caixa #" + caixa.getId() +
+                            (autorizador != null ? " (autorizado por " + autorizador.getNome() + ")" : "") +
                             " — R$ " + request.valor() +
                             " | Motivo: " + request.motivo(),
                     null,
@@ -145,6 +150,7 @@ public class CaixaService {
                     "#" + caixa.getId(),
                     operador.getNome() +
                             " realizou suprimento no caixa #" + caixa.getId() +
+                            (autorizador != null ? " (autorizado por " + autorizador.getNome() + ")" : "") +
                             " — R$ " + request.valor() +
                             " | Motivo: " + request.motivo(),
                     null,
@@ -249,6 +255,40 @@ public class CaixaService {
     private Caixa findOrThrow(Long id) {
         return caixaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Caixa", id));
+    }
+
+    /**
+     * Sangria/suprimento por OPERADOR exige autorização de um ADMIN ou GERENTE,
+     * comprovada pelas credenciais enviadas na requisição. GERENTE/ADMIN não
+     * precisam de autorização extra. Retorna quem autorizou (ou null).
+     */
+    private Usuario validarAutorizacaoMovimentacao(
+            MovimentacaoCaixaRequest request, Usuario operador, Caixa caixa) {
+        if (operador.getPerfil() != Usuario.Perfil.OPERADOR) {
+            return null;
+        }
+        String email = request.autorizacaoEmail();
+        String senha = request.autorizacaoSenha();
+        if (email == null || email.isBlank() || senha == null || senha.isBlank()) {
+            throw new AccessDeniedException(
+                    "Operador precisa de autorização de um gerente ou admin para movimentar o caixa.");
+        }
+        Usuario autorizador = usuarioRepository.findByEmail(email)
+                .filter(u -> passwordEncoder.matches(senha, u.getSenha()))
+                .orElseThrow(() -> new AccessDeniedException("Credenciais de autorização inválidas."));
+        if (autorizador.getPerfil() != Usuario.Perfil.ADMIN
+                && autorizador.getPerfil() != Usuario.Perfil.GERENTE) {
+            throw new AccessDeniedException(
+                    "Apenas gerente ou admin pode autorizar movimentação de caixa.");
+        }
+        if (autorizador.getPerfil() == Usuario.Perfil.GERENTE
+                && (autorizador.getLojaAtual() == null
+                    || caixa.getLoja() == null
+                    || !autorizador.getLojaAtual().getId().equals(caixa.getLoja().getId()))) {
+            throw new AccessDeniedException(
+                    "Gerente autorizador não pertence à loja deste caixa.");
+        }
+        return autorizador;
     }
 
     private Usuario getUsuarioLogado() {

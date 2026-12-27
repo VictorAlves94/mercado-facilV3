@@ -17,7 +17,19 @@ public record MovimentacaoCaixaRequest(
 
         @NotBlank(message = "Motivo é obrigatório")
         @Size(min = 3, max = 255)
-        String motivo
+        String motivo,
+
+        // Credenciais do gerente/admin que autorizou a movimentação.
+        // Obrigatórias quando quem chama é OPERADOR; ignoradas para GERENTE/ADMIN.
+        String autorizacaoEmail,
+
+        String autorizacaoSenha
 
 ) {
+    public MovimentacaoCaixaRequest(
+            MovimentacaoCaixa.TipoMovimentacaoCaixa tipo,
+            BigDecimal valor,
+            String motivo) {
+        this(tipo, valor, motivo, null, null);
+    }
 }
