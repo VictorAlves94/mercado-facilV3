@@ -50,8 +50,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        // Mensagem limpa para o usuário final: usa a mensagem da regra de
+        // negócio quando ela existe; nunca expõe "403" nem texto técnico.
+        String mensagem = ex.getMessage();
+        if (mensagem == null || mensagem.isBlank()
+                || mensagem.equalsIgnoreCase("Access Denied")
+                || mensagem.equalsIgnoreCase("Access is denied")) {
+            mensagem = "Você não tem autorização para esta operação.";
+        }
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(buildError(HttpStatus.FORBIDDEN, "Acesso negado: permissão insuficiente", request.getRequestURI()));
+                .body(buildError(HttpStatus.FORBIDDEN, mensagem, request.getRequestURI()));
     }
 
     @ExceptionHandler(EstoqueInsuficienteException.class)

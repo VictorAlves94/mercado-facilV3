@@ -271,22 +271,22 @@ public class CaixaService {
         String senha = request.autorizacaoSenha();
         if (email == null || email.isBlank() || senha == null || senha.isBlank()) {
             throw new AccessDeniedException(
-                    "Operador precisa de autorização de um gerente ou admin para movimentar o caixa.");
+                    "Você não tem autorização para esta operação. Autorização do gerente necessária.");
         }
         Usuario autorizador = usuarioRepository.findByEmail(email)
                 .filter(u -> passwordEncoder.matches(senha, u.getSenha()))
-                .orElseThrow(() -> new AccessDeniedException("Credenciais de autorização inválidas."));
+                .orElseThrow(() -> new AccessDeniedException("Autorização não aceita: e-mail ou senha do gerente incorretos. Tente novamente."));
         if (autorizador.getPerfil() != Usuario.Perfil.ADMIN
                 && autorizador.getPerfil() != Usuario.Perfil.GERENTE) {
             throw new AccessDeniedException(
-                    "Apenas gerente ou admin pode autorizar movimentação de caixa.");
+                    "Autorização não aceita: apenas gerente ou administrador pode autorizar esta operação.");
         }
         if (autorizador.getPerfil() == Usuario.Perfil.GERENTE
                 && (autorizador.getLojaAtual() == null
                     || caixa.getLoja() == null
                     || !autorizador.getLojaAtual().getId().equals(caixa.getLoja().getId()))) {
             throw new AccessDeniedException(
-                    "Gerente autorizador não pertence à loja deste caixa.");
+                    "Autorização não aceita: este gerente não pertence a esta loja. Peça a autorização do gerente desta loja.");
         }
         return autorizador;
     }

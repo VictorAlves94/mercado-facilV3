@@ -223,7 +223,9 @@ class CaixaServiceTest {
                     new BigDecimal("100.00"), "Retirada para cofre");
 
             assertThatThrownBy(() -> caixaService.registrarMovimentacao(req))
-                    .isInstanceOf(AccessDeniedException.class);
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage("Você não tem autorização para esta operação. "
+                            + "Autorização do gerente necessária.");
             verify(movimentacaoCaixaRepository, never()).save(any());
         }
 
@@ -263,7 +265,9 @@ class CaixaServiceTest {
                     "gerente@test.com", "errada");
 
             assertThatThrownBy(() -> caixaService.registrarMovimentacao(req))
-                    .isInstanceOf(AccessDeniedException.class);
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage("Autorização não aceita: e-mail ou senha do gerente "
+                            + "incorretos. Tente novamente.");
             verify(movimentacaoCaixaRepository, never()).save(any());
         }
 
