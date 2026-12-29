@@ -13,7 +13,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +38,7 @@ public class VendaService {
     private final EstoqueService estoqueService;
     private final AuditService auditService;
     private final LojaService lojaService;
+    private final PasswordEncoder passwordEncoder;
 
     // contador thread-safe para número de venda no dia
     private static final AtomicLong contadorVenda = new AtomicLong(0);
@@ -164,6 +167,9 @@ public class VendaService {
             throw new BusinessException("Somente vendas finalizadas podem ser canceladas.");
         }
 
+        // Operador só cancela com autorização de gerente/admin (mesmo padrão da sangria)
+        Usuario autorizador = validarAutorizacaoCancelamento(request, operador, venda);
+
         // Devolve estoque de cada item ativo
         for (ItemVenda item : venda.getItens()) {
             if (item.getStatus() == ItemVenda.StatusItem.ATIVO) {
@@ -187,7 +193,8 @@ public class VendaService {
 
         Venda salva = vendaRepository.save(venda);
         auditService.vendaCancelada(salva.getId(), salva.getNumeroVenda(),
-                request.motivo());
+                request.motivo()
+                        + (autorizador != null ? " (autorizado por " + autorizador.getNome() + ")" : ""));
 
 
         log.info("❌ Venda {} CANCELADA por {} — Motivo: {}",
@@ -220,6 +227,42 @@ public class VendaService {
     private Venda findComItensOrThrow(Long id) {
         return vendaRepository.findByIdWithItens(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Venda", id));
+    }
+
+    /**
+     * Cancelar venda por OPERADOR exige autorização de um ADMIN ou GERENTE,
+     * comprovada pelas credenciais enviadas na requisição. GERENTE/ADMIN não
+     * precisam de autorização extra. Retorna quem autorizou (ou null).
+     */
+    private Usuario validarAutorizacaoCancelamento(
+            CancelarVendaRequest request, Usuario operador, Venda venda) {
+        if (operador.getPerfil() != Usuario.Perfil.OPERADOR) {
+            return null;
+        }
+        String email = request.autorizacaoEmail();
+        String senha = request.autorizacaoSenha();
+        if (email == null || email.isBlank() || senha == null || senha.isBlank()) {
+            throw new AccessDeniedException(
+                    "Você não tem autorização para esta operação. Autorização do gerente necessária.");
+        }
+        Usuario autorizador = usuarioRepository.findByEmail(email)
+                .filter(u -> passwordEncoder.matches(senha, u.getSenha()))
+                .orElseThrow(() -> new AccessDeniedException("Autorização não aceita: e-mail ou senha do gerente incorretos. Tente novamente."));
+        if (autorizador.getPerfil() != Usuario.Perfil.ADMIN
+                && autorizador.getPerfil() != Usuario.Perfil.GERENTE) {
+            throw new AccessDeniedException(
+                    "Autorização não aceita: apenas gerente ou administrador pode autorizar esta operação.");
+        }
+        Loja lojaVenda = venda.getLoja() != null ? venda.getLoja()
+                : (venda.getCaixa() != null ? venda.getCaixa().getLoja() : null);
+        if (autorizador.getPerfil() == Usuario.Perfil.GERENTE
+                && (autorizador.getLojaAtual() == null
+                    || lojaVenda == null
+                    || !autorizador.getLojaAtual().getId().equals(lojaVenda.getId()))) {
+            throw new AccessDeniedException(
+                    "Autorização não aceita: este gerente não pertence a esta loja. Peça a autorização do gerente desta loja.");
+        }
+        return autorizador;
     }
 
     private Usuario getUsuarioLogado() {

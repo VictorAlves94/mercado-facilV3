@@ -16,7 +16,9 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -40,6 +42,7 @@ class VendaServiceTest {
     @Mock EstoqueService estoqueService;
     @Mock AuditService auditService;
     @Mock LojaService lojaService;
+    @Mock PasswordEncoder passwordEncoder;
     @InjectMocks VendaService vendaService;
 
     private Produto produtoMock;
@@ -270,6 +273,71 @@ class VendaServiceTest {
 
             assertThat(vendaFinalizadaMock.getItens())
                     .allMatch(i -> i.getStatus() == ItemVenda.StatusItem.CANCELADO);
+        }
+
+        @Test
+        @DisplayName("Operador sem autorização do gerente não cancela e vê mensagem limpa")
+        void cancelar_operadorSemAutorizacao_negadoComMensagemLimpa() {
+            operadorMock.setPerfil(Usuario.Perfil.OPERADOR);
+            when(vendaRepository.findByIdWithItens(1L)).thenReturn(Optional.of(vendaFinalizadaMock));
+
+            assertThatThrownBy(() -> vendaService.cancelar(1L,
+                    new CancelarVendaRequest("Produto errado")))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage("Você não tem autorização para esta operação. Autorização do gerente necessária.");
+            verify(estoqueService, never()).devolverEstoque(any(), anyInt(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Operador com autorização válida do gerente da mesma loja cancela")
+        void cancelar_operadorComAutorizacaoValida_permitido() {
+            operadorMock.setPerfil(Usuario.Perfil.OPERADOR);
+            Loja loja = Loja.builder().id(1L).nome("Loja Centro").codigo("BSB-CENTRO").build();
+            vendaFinalizadaMock.setLoja(loja);
+            Usuario gerente = Usuario.builder()
+                    .id(2L).nome("Gerente").email("gerente@test.com")
+                    .senha("hash").perfil(Usuario.Perfil.GERENTE).lojaAtual(loja).build();
+            when(vendaRepository.findByIdWithItens(1L)).thenReturn(Optional.of(vendaFinalizadaMock));
+            when(usuarioRepository.findByEmail("gerente@test.com")).thenReturn(Optional.of(gerente));
+            when(passwordEncoder.matches("senha-gerente", "hash")).thenReturn(true);
+            when(vendaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            VendaResponse resp = vendaService.cancelar(1L,
+                    new CancelarVendaRequest("Produto errado", "gerente@test.com", "senha-gerente"));
+
+            assertThat(resp.status()).isEqualTo("CANCELADA");
+            verify(auditService).vendaCancelada(eq(1L), eq("V202506010001"),
+                    contains("autorizado por Gerente"));
+        }
+
+        @Test
+        @DisplayName("Operador com senha do gerente errada não cancela")
+        void cancelar_operadorSenhaGerenteErrada_negado() {
+            operadorMock.setPerfil(Usuario.Perfil.OPERADOR);
+            Usuario gerente = Usuario.builder()
+                    .id(2L).nome("Gerente").email("gerente@test.com")
+                    .senha("hash").perfil(Usuario.Perfil.GERENTE).build();
+            when(vendaRepository.findByIdWithItens(1L)).thenReturn(Optional.of(vendaFinalizadaMock));
+            when(usuarioRepository.findByEmail("gerente@test.com")).thenReturn(Optional.of(gerente));
+            when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
+
+            assertThatThrownBy(() -> vendaService.cancelar(1L,
+                    new CancelarVendaRequest("Produto errado", "gerente@test.com", "errada")))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessageContaining("e-mail ou senha do gerente incorretos");
+        }
+
+        @Test
+        @DisplayName("Gerente cancela direto, sem autorização extra")
+        void cancelar_gerenteSemExtra_permitido() {
+            operadorMock.setPerfil(Usuario.Perfil.GERENTE);
+            when(vendaRepository.findByIdWithItens(1L)).thenReturn(Optional.of(vendaFinalizadaMock));
+            when(vendaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            VendaResponse resp = vendaService.cancelar(1L,
+                    new CancelarVendaRequest("Produto errado"));
+
+            assertThat(resp.status()).isEqualTo("CANCELADA");
         }
     }
 }
