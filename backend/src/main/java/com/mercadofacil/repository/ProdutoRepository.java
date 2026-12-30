@@ -17,6 +17,16 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 
  Optional<Produto> findByCodigoBarras(String codigoBarras);
 
+ // Mesmo código pode existir em lojas diferentes (lojaId null = todas, ADMIN)
+ @Query("""
+    SELECT p FROM Produto p
+    WHERE p.codigoBarras = :codigo
+    AND (:lojaId IS NULL OR p.loja.id = :lojaId)
+    """)
+ List<Produto> findByCodigoBarrasNaLoja(
+        @Param("codigo") String codigoBarras,
+        @Param("lojaId") Long lojaId);
+
  @Query("""
     SELECT p FROM Produto p
     WHERE p.codigoBarras = :codigo

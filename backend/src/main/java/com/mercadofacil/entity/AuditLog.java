@@ -22,6 +22,12 @@ public class AuditLog {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    // Loja onde a ação aconteceu (null = ação global, ex.: login).
+    // GERENTE só enxerga registros da própria loja.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "loja_id")
+    private Loja loja;
+
     @Column(name = "usuario_nome", nullable = false)
     private String usuarioNome; // snapshot do nome
 

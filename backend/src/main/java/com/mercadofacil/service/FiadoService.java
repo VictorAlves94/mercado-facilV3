@@ -44,7 +44,10 @@ public class FiadoService {
     }
 
     public List<FiadoResponse> listarTodos() {
+        Long lojaId = lojaService.getLojaIdDoUsuario();
         return fiadoRepository.findAll().stream()
+                .filter(f -> lojaId == null ||
+                        (f.getLoja() != null && f.getLoja().getId().equals(lojaId)))
                 .sorted((a, b) -> a.getNomeCliente().compareToIgnoreCase(b.getNomeCliente()))
                 .map(FiadoResponse::from).toList();
     }
@@ -54,8 +57,12 @@ public class FiadoService {
     }
 
     public List<FiadoResponse> buscarPorNome(String nome) {
+        Long lojaId = lojaService.getLojaIdDoUsuario();
         return fiadoRepository.findByNomeClienteContainingIgnoreCase(nome)
-                .stream().map(FiadoResponse::from).toList();
+                .stream()
+                .filter(f -> lojaId == null ||
+                        (f.getLoja() != null && f.getLoja().getId().equals(lojaId)))
+                .map(FiadoResponse::from).toList();
     }
 
     public List<LancamentoFiadoResponse> listarLancamentos(Long fiadoId) {
@@ -68,9 +75,13 @@ public class FiadoService {
 
     @Transactional
     public FiadoResponse criar(FiadoRequest request) {
-        // Não permite dois fiados ativos para o mesmo nome
+        // Não permite dois fiados ativos para o mesmo nome na mesma loja
+        // (fiado de outra loja não bloqueia nem vaza a existência)
+        Long lojaId = lojaService.getLojaIdDoUsuario();
         fiadoRepository.findByNomeClienteIgnoreCaseAndStatus(
                 request.nomeCliente(), Fiado.StatusFiado.ATIVO)
+                .filter(f -> lojaId == null ||
+                        (f.getLoja() != null && f.getLoja().getId().equals(lojaId)))
                 .ifPresent(f -> { throw new BusinessException(
                         "Já existe fiado ativo para o cliente: " + request.nomeCliente()); });
 
@@ -272,8 +283,10 @@ public class FiadoService {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private Fiado findOrThrow(Long id) {
-        return fiadoRepository.findById(id)
+        Fiado fiado = fiadoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fiado", id));
+        lojaService.validarAcessoLoja(fiado.getLoja());
+        return fiado;
     }
 
     private Usuario getUsuarioLogado() {

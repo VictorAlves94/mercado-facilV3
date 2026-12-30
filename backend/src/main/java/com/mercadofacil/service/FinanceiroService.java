@@ -46,14 +46,22 @@ public class FinanceiroService {
     // ─── Despesas ─────────────────────────────────────────────────────────────
 
     public List<DespesaResponse> listarPorData(LocalDate data) {
+        Long lojaId = lojaService.getLojaIdDoUsuario();
         return despesaRepository.findByDataDespesaOrderByCriadoEmDesc(data)
-                .stream().map(DespesaResponse::from).toList();
+                .stream()
+                .filter(d -> lojaId == null ||
+                        (d.getLoja() != null && d.getLoja().getId().equals(lojaId)))
+                .map(DespesaResponse::from).toList();
     }
 
     public List<DespesaResponse> listarPorPeriodo(LocalDate inicio, LocalDate fim) {
         validarPeriodo(inicio, fim);
+        Long lojaId = lojaService.getLojaIdDoUsuario();
         return despesaRepository.findByDataDespesaBetweenOrderByDataDespesaDesc(inicio, fim)
-                .stream().map(DespesaResponse::from).toList();
+                .stream()
+                .filter(d -> lojaId == null ||
+                        (d.getLoja() != null && d.getLoja().getId().equals(lojaId)))
+                .map(DespesaResponse::from).toList();
     }
 
     public DespesaResponse buscarPorId(Long id) {
@@ -248,8 +256,10 @@ public class FinanceiroService {
     }
 
     private Despesa findDespesaOrThrow(Long id) {
-        return despesaRepository.findById(id)
+        Despesa despesa = despesaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Despesa", id));
+        lojaService.validarAcessoLoja(despesa.getLoja());
+        return despesa;
     }
 
     private Usuario getUsuarioLogado() {

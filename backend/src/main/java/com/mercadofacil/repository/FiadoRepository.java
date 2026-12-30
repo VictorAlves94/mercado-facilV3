@@ -58,7 +58,7 @@ public interface FiadoRepository extends JpaRepository<Fiado, Long> {
         FROM Fiado f
         WHERE f.status = 'ATIVO'
           AND f.saldoDevedor > 0
-          AND f.loja.id = :lojaId
+          AND (:lojaId IS NULL OR f.loja.id = :lojaId)
     """)
     BigDecimal sumSaldoDevedorAtivoPorLoja(
             @Param("lojaId") Long lojaId
@@ -69,7 +69,7 @@ public interface FiadoRepository extends JpaRepository<Fiado, Long> {
         FROM Fiado f
         WHERE f.status = 'ATIVO'
           AND f.saldoDevedor > 0
-          AND f.loja.id = :lojaId
+          AND (:lojaId IS NULL OR f.loja.id = :lojaId)
     """)
     long countClientesComSaldoAtivoPorLoja(
             @Param("lojaId") Long lojaId

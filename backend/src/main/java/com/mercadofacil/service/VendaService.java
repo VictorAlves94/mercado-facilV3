@@ -52,10 +52,12 @@ public class VendaService {
     public VendaResponse buscarPorNumero(String numero) {
         Venda venda = vendaRepository.findByNumeroVenda(numero)
                 .orElseThrow(() -> new ResourceNotFoundException("Venda não encontrada: " + numero));
+        lojaService.validarAcessoLoja(lojaDaVenda(venda));
         return VendaResponse.from(venda);
     }
 
     public PageResponse<VendaResponse> listarPorCaixa(Long caixaId, int pagina, int tamanho) {
+        caixaService.buscarPorId(caixaId); // valida existência e loja do caixa
         var pageable = PageRequest.of(pagina, tamanho, Sort.by("criadoEm").descending());
         return PageResponse.from(
                 vendaRepository.findByCaixaIdOrderByCriadoEmDesc(caixaId, pageable)
@@ -102,6 +104,17 @@ public class VendaService {
             Produto produto = produtoRepository.findById(itemReq.produtoId())
                     .filter(Produto::isAtivo)
                     .orElseThrow(() -> new ResourceNotFoundException("Produto", itemReq.produtoId()));
+
+            // Produto de outra loja não pode ser vendido neste caixa
+            // (nem baixando o estoque da outra loja via API direta).
+            Long lojaDaVenda = loja != null ? loja.getId()
+                    : (caixa.getLoja() != null ? caixa.getLoja().getId() : null);
+            if (lojaDaVenda != null
+                    && (produto.getLoja() == null
+                        || !lojaDaVenda.equals(produto.getLoja().getId()))) {
+                throw new AccessDeniedException(
+                        "Este produto pertence a outra loja e não pode ser vendido neste caixa.");
+            }
 
             // Valida e baixa estoque atomicamente
             estoqueService.baixarEstoquePorVenda(produto, itemReq.quantidade(), venda, operador);
@@ -225,8 +238,16 @@ public class VendaService {
     }
 
     private Venda findComItensOrThrow(Long id) {
-        return vendaRepository.findByIdWithItens(id)
+        Venda venda = vendaRepository.findByIdWithItens(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Venda", id));
+        lojaService.validarAcessoLoja(lojaDaVenda(venda));
+        return venda;
+    }
+
+    private Long lojaDaVenda(Venda venda) {
+        if (venda.getLoja() != null) return venda.getLoja().getId();
+        return venda.getCaixa() != null && venda.getCaixa().getLoja() != null
+                ? venda.getCaixa().getLoja().getId() : null;
     }
 
     /**
@@ -252,6 +273,10 @@ public class VendaService {
                 && autorizador.getPerfil() != Usuario.Perfil.GERENTE) {
             throw new AccessDeniedException(
                     "Autorização não aceita: apenas gerente ou administrador pode autorizar esta operação.");
+        }
+        if (!autorizador.isAtivo()) {
+            throw new AccessDeniedException(
+                    "Autorização não aceita: este usuário está desativado. Peça a autorização de outro gerente.");
         }
         Loja lojaVenda = venda.getLoja() != null ? venda.getLoja()
                 : (venda.getCaixa() != null ? venda.getCaixa().getLoja() : null);

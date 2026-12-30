@@ -74,19 +74,19 @@ public class RelatorioVendasService {
                 : BigDecimal.ZERO;
 
         BigDecimal totalDinheiro = vendaRepository.sumTotalPorFormaPagamento(
-                dtInicio, dtFim, Venda.FormaPagamento.DINHEIRO);
+                dtInicio, dtFim, Venda.FormaPagamento.DINHEIRO, lojaId);
         BigDecimal totalPix      = vendaRepository.sumTotalPorFormaPagamento(
-                dtInicio, dtFim, Venda.FormaPagamento.PIX);
+                dtInicio, dtFim, Venda.FormaPagamento.PIX, lojaId);
         BigDecimal totalDebito   = vendaRepository.sumTotalPorFormaPagamento(
-                dtInicio, dtFim, Venda.FormaPagamento.CARTAO_DEBITO);
+                dtInicio, dtFim, Venda.FormaPagamento.CARTAO_DEBITO, lojaId);
         BigDecimal totalCredito  = vendaRepository.sumTotalPorFormaPagamento(
-                dtInicio, dtFim, Venda.FormaPagamento.CARTAO_CREDITO);
+                dtInicio, dtFim, Venda.FormaPagamento.CARTAO_CREDITO, lojaId);
 
-        long qtdCanceladas        = vendaRepository.countCanceladasNoPeriodo(dtInicio, dtFim);
-        BigDecimal totalCancelado = vendaRepository.sumCanceladasNoPeriodo(dtInicio, dtFim);
+        long qtdCanceladas        = vendaRepository.countCanceladasNoPeriodo(dtInicio, dtFim, lojaId);
+        BigDecimal totalCancelado = vendaRepository.sumCanceladasNoPeriodo(dtInicio, dtFim, lojaId);
 
         List<ProdutoMaisVendido> maisVendidos = vendaRepository
-                .findProdutosMaisVendidos(dtInicio, dtFim, PageRequest.of(0, 10))
+                .findProdutosMaisVendidos(dtInicio, dtFim, lojaId, PageRequest.of(0, 10))
                 .stream()
                 .map(row -> new ProdutoMaisVendido(
                         ((Number) row[0]).longValue(),

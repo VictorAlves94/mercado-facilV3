@@ -4,6 +4,7 @@ import com.mercadofacil.dto.response.AuditLogResponse;
 import com.mercadofacil.dto.response.PageResponse;
 import com.mercadofacil.entity.AuditLog;
 import com.mercadofacil.repository.AuditLogRepository;
+import com.mercadofacil.service.LojaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,6 +23,7 @@ import java.util.Map;
 @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
 public class AuditController {
     private final AuditLogRepository auditLogRepository;
+    private final LojaService lojaService;
 
     @GetMapping
     public ResponseEntity<PageResponse<AuditLogResponse>> listar(
@@ -43,6 +45,7 @@ public class AuditController {
 
         var page = auditLogRepository.buscarComFiltros(
                 usuarioId, entidade, dtInicio, dtFim,
+                lojaService.getLojaIdDoUsuario(),
                 PageRequest.of(pagina, tamanho));
 
         return ResponseEntity.ok(PageResponse.from(page.map(AuditLogResponse::from)));
@@ -52,7 +55,8 @@ public class AuditController {
     public ResponseEntity<List<AuditLogResponse>> historicoEntidade(
             @PathVariable String entidade, @PathVariable Long id) {
         var logs = auditLogRepository
-                .findByEntidadeAndEntidadeIdOrderByCriadoEmDesc(entidade, id)
+                .findByEntidadeAndEntidadeIdOrderByCriadoEmDesc(
+                        entidade, id, lojaService.getLojaIdDoUsuario())
                 .stream().map(AuditLogResponse::from).toList();
         return ResponseEntity.ok(logs);
     }
@@ -63,7 +67,8 @@ public class AuditController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
         LocalDate dia = data != null ? data : LocalDate.now();
         var logs = auditLogRepository
-                .findAcoesSuspeitasNoPeriodo(dia.atStartOfDay(), dia.plusDays(1).atStartOfDay())
+                .findAcoesSuspeitasNoPeriodo(dia.atStartOfDay(), dia.plusDays(1).atStartOfDay(),
+                        lojaService.getLojaIdDoUsuario())
                 .stream().map(AuditLogResponse::from).toList();
         return ResponseEntity.ok(logs);
     }
@@ -75,7 +80,8 @@ public class AuditController {
         LocalDate dia = data != null ? data : LocalDate.now();
         var resultado = auditLogRepository
                 .countCancelamentosPorUsuario(
-                        dia.atStartOfDay(), dia.plusDays(1).atStartOfDay())
+                        dia.atStartOfDay(), dia.plusDays(1).atStartOfDay(),
+                        lojaService.getLojaIdDoUsuario())
                 .stream()
                 .map(row -> Map.<String, Object>of(
                         "operador", row[0],

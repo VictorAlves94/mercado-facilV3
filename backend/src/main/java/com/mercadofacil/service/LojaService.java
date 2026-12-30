@@ -29,18 +29,59 @@ public class LojaService {
     private final UsuarioRepository usuarioRepository;
 
     public List<LojaResponse> listarAtivas() {
+        Usuario usuario = exigirAutenticado();
         return lojaRepository.findByAtivaOrderByNomeAsc(true)
-                .stream().map(LojaResponse::from).toList();
+                .stream()
+                .filter(loja -> podeAcessarLoja(usuario, loja.getId()))
+                .map(LojaResponse::from).toList();
     }
 
     public List<LojaResponse> listarTodas() {
+        Usuario usuario = exigirAutenticado();
         return lojaRepository.findAll().stream()
+                .filter(loja -> podeAcessarLoja(usuario, loja.getId()))
                 .sorted((a, b) -> a.getNome().compareToIgnoreCase(b.getNome()))
                 .map(LojaResponse::from).toList();
     }
 
     public LojaResponse buscarPorId(Long id) {
+        validarAcessoLoja(id);
         return LojaResponse.from(findOrThrow(id));
+    }
+
+    /**
+     * Valida se o usuário autenticado pode acessar um registro pertencente
+     * à loja informada. ADMIN acessa qualquer loja; GERENTE/OPERADOR só a
+     * própria loja — inclusive chamando a API diretamente pelo ID.
+     * Registro sem loja vinculada só é acessível ao ADMIN.
+     */
+    public void validarAcessoLoja(Long lojaIdDoRecurso) {
+        Usuario usuario = exigirAutenticado();
+        if (!podeAcessarLoja(usuario, lojaIdDoRecurso)) {
+            throw new AccessDeniedException(
+                    "Você não tem acesso a este registro, pois ele pertence a outra loja.");
+        }
+    }
+
+    public void validarAcessoLoja(Loja lojaDoRecurso) {
+        validarAcessoLoja(lojaDoRecurso != null ? lojaDoRecurso.getId() : null);
+    }
+
+    private boolean podeAcessarLoja(Usuario usuario, Long lojaIdDoRecurso) {
+        if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
+            return true;
+        }
+        Long lojaDoUsuario = usuario.getLojaAtual() != null
+                ? usuario.getLojaAtual().getId() : null;
+        return lojaDoUsuario != null && lojaDoUsuario.equals(lojaIdDoRecurso);
+    }
+
+    private Usuario exigirAutenticado() {
+        Usuario usuario = usuarioAutenticado();
+        if (usuario == null) {
+            throw new AccessDeniedException("Usuário não autenticado.");
+        }
+        return usuario;
     }
 
     /**

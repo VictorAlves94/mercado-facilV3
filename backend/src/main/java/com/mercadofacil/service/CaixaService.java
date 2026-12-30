@@ -64,7 +64,8 @@ public class CaixaService {
     }
 
     public List<CaixaResponse> listarHistorico() {
-        return caixaRepository.findAllOrderByAbertoemDesc()
+        return caixaRepository
+                .findAllByLojaOrderByAbertoemDesc(lojaService.getLojaIdDoUsuario())
                 .stream().map(CaixaResponse::from).toList();
     }
 
@@ -165,6 +166,7 @@ public class CaixaService {
     }
 
     public List<MovimentacaoCaixaResponse> listarMovimentacoes(Long caixaId) {
+        findOrThrow(caixaId); // valida existência e loja do caixa
         return movimentacaoCaixaRepository.findByCaixaIdOrderByCriadoEmDesc(caixaId)
                 .stream().map(MovimentacaoCaixaResponse::from).toList();
     }
@@ -179,8 +181,11 @@ public class CaixaService {
         Usuario operador = getUsuarioLogado();
         LocalDateTime agora = LocalDateTime.now();
 
-        // Conta vendas finalizadas no período
-        List<Venda> vendas = vendaRepository.findFinalizadasNoPeriodo(caixa.getAbertoEm(), agora);
+        // Conta só as vendas finalizadas deste caixa (não de outras lojas)
+        List<Venda> vendas = vendaRepository.findFinalizadasNoPeriodo(caixa.getAbertoEm(), agora)
+                .stream()
+                .filter(v -> v.getCaixa() != null && caixa.getId().equals(v.getCaixa().getId()))
+                .toList();
         long qtdVendas = vendas.size();
 
         // Ticket médio
@@ -253,8 +258,10 @@ public class CaixaService {
                 .orElseThrow(CaixaException::semCaixaAberto);
     }
     private Caixa findOrThrow(Long id) {
-        return caixaRepository.findById(id)
+        Caixa caixa = caixaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Caixa", id));
+        lojaService.validarAcessoLoja(caixa.getLoja());
+        return caixa;
     }
 
     /**
@@ -280,6 +287,10 @@ public class CaixaService {
                 && autorizador.getPerfil() != Usuario.Perfil.GERENTE) {
             throw new AccessDeniedException(
                     "Autorização não aceita: apenas gerente ou administrador pode autorizar esta operação.");
+        }
+        if (!autorizador.isAtivo()) {
+            throw new AccessDeniedException(
+                    "Autorização não aceita: este usuário está desativado. Peça a autorização de outro gerente.");
         }
         if (autorizador.getPerfil() == Usuario.Perfil.GERENTE
                 && (autorizador.getLojaAtual() == null
