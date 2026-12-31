@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface FiadoRepository extends JpaRepository<Fiado, Long> {
@@ -25,7 +24,7 @@ public interface FiadoRepository extends JpaRepository<Fiado, Long> {
             @Param("nome") String nome
     );
 
-    Optional<Fiado> findByNomeClienteIgnoreCaseAndStatus(
+    List<Fiado> findAllByNomeClienteIgnoreCaseAndStatus(
             String nomeCliente,
             Fiado.StatusFiado status
     );

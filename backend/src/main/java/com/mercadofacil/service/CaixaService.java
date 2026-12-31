@@ -185,6 +185,8 @@ public class CaixaService {
         List<Venda> vendas = vendaRepository.findFinalizadasNoPeriodo(caixa.getAbertoEm(), agora)
                 .stream()
                 .filter(v -> v.getCaixa() != null && caixa.getId().equals(v.getCaixa().getId()))
+                .filter(v -> v.getLoja() == null || caixa.getLoja() == null
+                        || caixa.getLoja().getId().equals(v.getLoja().getId()))
                 .toList();
         long qtdVendas = vendas.size();
 

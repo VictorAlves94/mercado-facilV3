@@ -78,10 +78,12 @@ public class FiadoService {
         // Não permite dois fiados ativos para o mesmo nome na mesma loja
         // (fiado de outra loja não bloqueia nem vaza a existência)
         Long lojaId = lojaService.getLojaIdDoUsuario();
-        fiadoRepository.findByNomeClienteIgnoreCaseAndStatus(
+        fiadoRepository.findAllByNomeClienteIgnoreCaseAndStatus(
                 request.nomeCliente(), Fiado.StatusFiado.ATIVO)
+                .stream()
                 .filter(f -> lojaId == null ||
                         (f.getLoja() != null && f.getLoja().getId().equals(lojaId)))
+                .findFirst()
                 .ifPresent(f -> { throw new BusinessException(
                         "Já existe fiado ativo para o cliente: " + request.nomeCliente()); });
 

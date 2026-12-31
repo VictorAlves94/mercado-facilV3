@@ -35,6 +35,7 @@ public class Usuario implements UserDetails {
     private Perfil perfil;
 
     @Column(nullable = false)
+    @Builder.Default
     private boolean ativo = true;
 
     @ManyToOne(fetch = FetchType.LAZY)

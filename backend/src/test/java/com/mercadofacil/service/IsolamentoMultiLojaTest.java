@@ -149,7 +149,7 @@ class IsolamentoMultiLojaTest {
 
     private Venda venda(Long id, Loja loja) {
         return Venda.builder().id(id).numeroVenda("V" + id)
-                .caixa(caixa(50L, loja)).operador(operadorLoja1)
+                .caixa(caixa(50L + loja.getId(), loja)).operador(operadorLoja1)
                 .formaPagamento(Venda.FormaPagamento.PIX)
                 .status(Venda.StatusVenda.FINALIZADA)
                 .valorSubtotal(BigDecimal.TEN).valorDesconto(BigDecimal.ZERO)

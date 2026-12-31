@@ -19,6 +19,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -50,6 +51,7 @@ class FiadoServiceTest {
                 .saldoDevedor(new BigDecimal("50.00"))
                 .limiteCredito(new BigDecimal("200.00"))
                 .status(Fiado.StatusFiado.ATIVO)
+                .loja(Loja.builder().id(1L).nome("Loja Um").build())
                 .registradoPor(operadorMock).build();
 
         var auth = mock(Authentication.class);
@@ -68,8 +70,9 @@ class FiadoServiceTest {
         @Test
         @DisplayName("Deve criar fiado para novo cliente")
         void criar_clienteNovo_retornaFiado() {
-            when(fiadoRepository.findByNomeClienteIgnoreCaseAndStatus(anyString(), any()))
-                    .thenReturn(Optional.empty());
+            when(lojaService.getLojaIdDoUsuario()).thenReturn(1L);
+            when(fiadoRepository.findAllByNomeClienteIgnoreCaseAndStatus(anyString(), any()))
+                    .thenReturn(List.of());
             when(fiadoRepository.save(any())).thenReturn(fiadoAtivoMock);
 
             FiadoResponse resp = fiadoService.criar(
@@ -82,8 +85,9 @@ class FiadoServiceTest {
         @Test
         @DisplayName("Não deve criar fiado duplicado para o mesmo cliente ativo")
         void criar_clienteDuplicado_lancaBusinessException() {
-            when(fiadoRepository.findByNomeClienteIgnoreCaseAndStatus("João Silva", Fiado.StatusFiado.ATIVO))
-                    .thenReturn(Optional.of(fiadoAtivoMock));
+            when(lojaService.getLojaIdDoUsuario()).thenReturn(1L);
+            when(fiadoRepository.findAllByNomeClienteIgnoreCaseAndStatus("João Silva", Fiado.StatusFiado.ATIVO))
+                    .thenReturn(List.of(fiadoAtivoMock));
 
             assertThatThrownBy(() -> fiadoService.criar(
                     new FiadoRequest("João Silva", null, null)))
