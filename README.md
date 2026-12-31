@@ -1,172 +1,345 @@
-🏪 CaixaBsb G.F. — Gestão Financeira para Pequenos Mercados
+<div align="center">
 
-Sistema completo de gestão para mercadinhos, distribuidoras e comércios locais.
-Desenvolvido com Java 17 + Spring Boot + Angular.
-Focado em controle de caixa, estoque e vendas de forma simples, rápida e moderna.
+# 🏪 CaixaBsb G.F. — Mercado Fácil
 
-📋 Funcionalidades
-Módulo	Funcionalidades
-🔐 Autenticação	Login com JWT, perfis ADMIN / GERENTE / OPERADOR
-📦 Produtos	CRUD completo, busca por nome/código/categoria
-📊 Estoque	Controle automático, alertas de estoque baixo/zerado
-🗓️ Validade	Controle de vencimento e alertas automáticos
-🏪 Caixa	Abertura/fechamento de caixa e controle financeiro
-🛍️ Vendas	Venda com múltiplos itens e baixa automática no estoque
-💰 Financeiro	Controle de despesas, lucro diário e movimentações
-📒 Fiado	Controle de clientes fiado (caderninho digital)
-📈 Dashboard	Resumo diário de vendas, caixa, estoque e alertas
-🛠️ Tecnologias
-Back-end
-Java 17
-Spring Boot 3
-Spring Security
-Spring Data JPA
-JWT Authentication
-Maven
-Lombok
-PostgreSQL
-H2 Database
-Front-end
-Angular 17+
-TypeScript
-Angular Material
-Angular Router
-Infraestrutura
-Docker
-Docker Compose
-Profiles dev/prod
-🚀 Como Rodar o Projeto
-Opção 1 — Docker (Recomendado)
-docker-compose up -d
+### API REST de gestão para pequenos mercados e distribuidoras
 
-Backend disponível em:
+Ponto de venda (PDV), caixa, estoque, fiado e financeiro em um back-end
+Java com Spring Boot, pensado para a rotina real de um mercadinho:
+vender rápido, fechar o caixa sem dor de cabeça e saber para onde o
+dinheiro foi.
 
-http://localhost:8080
-Opção 2 — Rodar Localmente
-Pré-requisitos
-Java 17+
-Maven 3.8+
-Node.js 18+
-PostgreSQL 14+
-🔧 Back-end
-Ambiente DEV (H2)
-cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
-Ambiente PROD (PostgreSQL)
-export DB_HOST=localhost
-export DB_PORT=5432
-export DB_NAME=caixabsbdb
-export DB_USER=postgres
-export DB_PASS='<sua-senha>'
+[![Backend CI](https://github.com/VictorAlves94/mercado-facilV3/actions/workflows/backend-ci.yml/badge.svg?branch=master)](https://github.com/VictorAlves94/mercado-facilV3/actions/workflows/backend-ci.yml)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.4-brightgreen)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)
+![Testes](https://img.shields.io/badge/testes-173%20automatizados-success)
 
-mvn spring-boot:run -Dspring-boot.run.profiles=prod
-🎨 Front-end
-cd frontend
-npm install
-ng serve
+**[Front-end Angular](https://github.com/VictorAlves94/mercado-facilV3-Front)** ·
+[Funcionalidades](#-funcionalidades) ·
+[Como rodar](#-como-rodar-localmente) ·
+[Endpoints](#-principais-endpoints) ·
+[Changelog](#-changelog)
 
-Acesse:
+</div>
 
-http://localhost:4200
-🗄️ Banco de Dados
-DEV — H2
-Console H2:
-http://localhost:8080/h2-console
-JDBC URL:
-jdbc:h2:mem:mercadofacildb
+---
 
-Usuário:
+## 📖 Visão geral
 
-sa
+O **CaixaBsb G.F. (Mercado Fácil)** é o back-end de um sistema de gestão
+para pequenos mercados, mercearias e distribuidoras. Ele concentra as
+operações do dia a dia do comércio — venda no balcão com baixa automática
+de estoque, abertura e fechamento de caixa, sangria e suprimento,
+controle de fiado (o "caderninho" digital), despesas e relatórios de
+vendas por forma de pagamento — em uma API REST autenticada por JWT,
+com perfis de acesso e suporte a mais de uma loja.
 
-Senha:
+> **Status do projeto:** em desenvolvimento ativo. É um projeto pessoal,
+> construído e testado com usuários reais de teste, ainda sem cliente
+> comercial. O foco atual é segurança multi-loja e qualidade (testes e CI).
 
-(vazio)
-PROD — PostgreSQL
-CREATE DATABASE caixabsbdb;
+## ✨ Funcionalidades
 
-CREATE USER postgres WITH PASSWORD '<sua-senha>';
+### 🔐 Autenticação e usuários
+- Login com **JWT** (stateless), senha com hash BCrypt e **rate limit** no login (Bucket4j)
+- Perfis **ADMIN**, **GERENTE** e **OPERADOR**, com regras aplicadas no back-end
+- Gestão de usuários (criar, editar, ativar/desativar) restrita ao ADMIN
+- Troca da própria senha pelo usuário logado
+- **Sem usuário padrão no código**: o primeiro administrador nasce de variáveis de ambiente
 
-GRANT ALL PRIVILEGES ON DATABASE caixabsbdb TO postgres;
-🔑 Primeiro administrador
+### 🏬 Multi-loja
+- Cadastro de lojas (criar/editar/ativar é papel do ADMIN)
+- Requisições operacionais identificam a loja pelo header **`X-Loja-Id`**
+- Usuário vinculado à sua loja; gerente só autoriza operações da própria loja
 
-Não existe usuário/senha padrão no código. Para criar o primeiro
-administrador, defina no ambiente (nunca commite os valores):
+### 🛒 Vendas (PDV)
+- Venda com múltiplos itens, desconto e **baixa automática de estoque**
+- Formas de pagamento: **dinheiro, Pix, cartão de débito, cartão de crédito e misto**
+- Busca por ID, por número da venda (ex.: `V202506010001`), por caixa e vendas do dia
+- **Cancelar venda devolve os itens ao estoque** — e, para operador, exige autorização do gerente (ver [regras de autorização](#-perfis-e-regras-de-autorização))
 
-```bash
-export APP_ADMIN_EMAIL='seu-email@exemplo.com'
-export APP_ADMIN_PASSWORD='<senha-forte-com-12-ou-mais-caracteres>'
+### 💰 Caixa
+- Abertura e fechamento com resumo completo do turno
+- **Sangria e suprimento** registrados como movimentações, com auditoria de quem fez e de quem autorizou
+- Status do caixa atual, histórico de caixas e movimentações por caixa
+
+### 📦 Produtos, categorias e estoque
+- CRUD de produtos com busca por nome, categoria e **código de barras** (leitor no balcão)
+- Ajuste manual de estoque e histórico de movimentações por produto
+- Alertas de **estoque baixo/zerado**, produtos **vencidos** e **validade próxima**
+- Categorias com criação/edição por ADMIN/GERENTE e exclusão só por ADMIN
+
+### 📒 Fiado
+- Cadastro de clientes de fiado com limite e lançamentos (compra/pagamento)
+- Bloquear, desbloquear, quitar e reativar cliente
+- Histórico de lançamentos por cliente
+
+### 📊 Financeiro, dashboard e relatórios
+- Despesas por tipo, com lançamento, edição e exclusão
+- Relatório financeiro do dia, do mês e por período; saldo do caixa do dia
+- **Relatório de vendas** (hoje, semana, mês e período) com totais separados por
+  **dinheiro, Pix, débito e crédito**, ticket médio, total cancelado e
+  **produtos mais vendidos** — apoio direto à contabilidade
+- Dashboard com resumo do dia: vendas, despesas, lucro estimado e alertas
+
+### 🕵️ Auditoria
+- Registro de ações sensíveis (sangria, suprimento, cancelamento etc.),
+  incluindo **quem autorizou** a operação
+- Consulta paginada com filtros (usuário, entidade, período), histórico por
+  entidade, ações suspeitas e cancelamentos por operador
+- Acesso restrito a ADMIN e GERENTE
+
+## 👥 Perfis e regras de autorização
+
+| Perfil | Papel no sistema |
+|---|---|
+| **ADMIN** | Acesso total: lojas, usuários, todas as operações |
+| **GERENTE** | Opera a própria loja, gerencia produtos/categorias, autoriza operações do operador e consulta auditoria |
+| **OPERADOR** | Vende, opera o caixa e o fiado no dia a dia; operações sensíveis exigem autorização |
+
+Regras aplicadas **no back-end** (não só na tela — chamar a API direto não fura a regra):
+
+- **Sangria/suprimento e cancelar venda:** se quem está logado é OPERADOR, a
+  requisição precisa trazer e-mail e senha válidos de um **GERENTE da mesma
+  loja** (ou de um ADMIN). GERENTE e ADMIN executam direto, sem autorização extra.
+- Quem autorizou fica registrado na **auditoria**.
+- As respostas de negação são mensagens claras para quem está no caixa,
+  sem código técnico: *"Você não tem autorização para esta operação.
+  Autorização do gerente necessária."*, *"Autorização não aceita: este
+  gerente não pertence a esta loja…"*, entre outras.
+- Exclusões (`DELETE`) exigem ADMIN ou GERENTE; gestão de usuários e de
+  lojas é exclusiva do ADMIN; auditoria é de ADMIN/GERENTE.
+- Toda rota operacional exige autenticação JWT e o header `X-Loja-Id`.
+- **Isolamento entre lojas:** só o ADMIN acessa todas as lojas; GERENTE e
+  OPERADOR só alcançam registros da própria loja — inclusive chamando a API
+  direto pelo ID do registro (*"Você não tem acesso a este registro, pois
+  ele pertence a outra loja."*).
+
+## 🛠️ Stack
+
+| Camada | Tecnologia | Versão |
+|---|---|---|
+| Linguagem | Java | 17 |
+| Framework | Spring Boot (Web, Data JPA, Security, Validation) | 3.2.4 |
+| Autenticação | Spring Security + JWT (JJWT) | 0.12.3 |
+| Rate limit | Bucket4j | 8.10.1 |
+| Banco (produção) | PostgreSQL | 16 (Docker) |
+| Banco (dev/testes) | H2 em memória | — |
+| Build | Maven | 3.8+ |
+| Utilitários | Lombok | — |
+| Testes | JUnit 5 + Mockito + Spring Security Test | 173 testes |
+| CI | GitHub Actions (Temurin JDK 17) | — |
+| Container | Docker multi-stage (Temurin 17, usuário não-root) + Docker Compose | — |
+| Front-end | Angular (repositório separado) | [mercado-facilV3-Front](https://github.com/VictorAlves94/mercado-facilV3-Front) |
+
+Valores monetários usam `BigDecimal` em todo o sistema — nada de `double`
+para dinheiro.
+
+## 🏗️ Arquitetura
+
+Monólito modular em camadas clássicas do Spring, organizado por domínio
+dentro de cada camada:
+
+```text
+mercado-facilV3/
+├── backend/
+│   ├── Dockerfile                  # build multi-stage, runtime não-root
+│   ├── pom.xml
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/mercadofacil/
+│       │   │   ├── config/         # Security, filtro de loja (X-Loja-Id), seed inicial
+│       │   │   ├── controller/     # 12 controllers REST (/api/v1/...)
+│       │   │   ├── dto/            # request/response validados (Bean Validation)
+│       │   │   ├── entity/         # Venda, Caixa, Produto, Fiado, AuditLog...
+│       │   │   ├── exception/      # handler global com mensagens limpas
+│       │   │   ├── repository/     # Spring Data JPA
+│       │   │   ├── security/       # filtro JWT, serviço de token, rate limit
+│       │   │   └── service/        # regras de negócio por módulo
+│       │   └── resources/
+│       │       ├── application.yml # perfis dev (H2) e prod (PostgreSQL)
+│       │       └── data-dev.sql
+│       └── test/                   # 23 classes, 173 testes
+├── docker-compose.yml              # PostgreSQL 16 + back-end
+└── .github/workflows/backend-ci.yml
 ```
 
-Sem essas variáveis, nenhum administrador é criado na inicialização.
-As lojas de exemplo só são criadas com `APP_SEED_LOJAS=true`.
+> O pacote Java mantém o nome original `com.mercadofacil` por
+> compatibilidade, mesmo com o nome comercial CaixaBsb G.F.
 
-📁 Estrutura do Projeto
-mercadofacil/
-├── backend/
-│   ├── src/
-│   │   ├── main/java/com/mercadofacil/
-│   │   │   ├── config/
-│   │   │   ├── controller/
-│   │   │   ├── dto/
-│   │   │   ├── entity/
-│   │   │   ├── exception/
-│   │   │   ├── repository/
-│   │   │   ├── security/
-│   │   │   └── service/
-│   │   └── resources/
-│   │       ├── application.yml
-│   │       └── data-dev.sql
-│   ├── Dockerfile
-│   └── pom.xml
-├── frontend/
-├── docker-compose.yml
-└── README.md
+## 🚀 Como rodar localmente
 
-⚠️ Observação: As pastas internas do projeto continuam utilizando o nome original mercadofacil para evitar problemas de compatibilidade e funcionamento da aplicação.
+### Pré-requisitos
 
-🔗 Principais Endpoints
-POST /api/v1/auth/login
-GET  /api/v1/auth/me
+- **Java 17+** e **Maven 3.8+** (ou só Docker, na opção 1)
+- **Docker + Docker Compose** (opção recomendada)
+- PostgreSQL 14+ apenas se for rodar o perfil `prod` sem Docker
 
-GET  /api/v1/dashboard/resumo
+### Variáveis de ambiente
 
-GET  /api/v1/produtos
-POST /api/v1/produtos
-PUT  /api/v1/produtos/{id}
-DELETE /api/v1/produtos/{id}
+Nenhum segredo fica no código. As variáveis reconhecidas são:
 
-POST /api/v1/caixa/abrir
-POST /api/v1/caixa/fechar
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `JWT_SECRET` | ✅ sempre | Segredo de assinatura do JWT (sem valor padrão; gere um longo e aleatório) |
+| `APP_ADMIN_EMAIL` | 1ª execução | E-mail do primeiro administrador (criado na inicialização) |
+| `APP_ADMIN_PASSWORD` | 1ª execução | Senha do primeiro administrador (mínimo de 12 caracteres) |
+| `APP_SEED_LOJAS` | — | `true` cria duas lojas de exemplo (só desenvolvimento; padrão `false`) |
+| `SPRING_PROFILES_ACTIVE` | — | `dev` (H2, padrão) ou `prod` (PostgreSQL) |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS` | perfil `prod` | Conexão com o PostgreSQL |
+| `JWT_EXPIRATION` | — | Validade do token em ms (padrão `86400000` = 1 dia) |
+| `FRONTEND_URL` | — | Origem liberada no CORS (padrão `http://localhost:4200`) |
+| `SERVER_PORT` | — | Porta da API (padrão `8080`) |
 
-POST /api/v1/vendas
-GET  /api/v1/vendas
+Sem `APP_ADMIN_EMAIL`/`APP_ADMIN_PASSWORD`, nenhum administrador é criado —
+e sem administrador não há como entrar. Defina as duas na primeira subida.
 
-POST /api/v1/financeiro/despesas
-GET  /api/v1/financeiro/resumo
+### Opção 1 — Docker Compose (recomendado)
 
-GET  /api/v1/fiado
-POST /api/v1/fiado
-📈 Status do Desenvolvimento
- Sistema de autenticação JWT
- CRUD de produtos
- Controle de estoque
- Sistema de vendas
- Controle de caixa
- Controle financeiro
- Dashboard administrativo
- Front-end Angular funcional
-🗺️ Próximas Melhorias
- Multi-loja
- Controle de permissões avançadas
- Auditoria de ações do sistema
- Relatórios PDF
- Integração Pix
- Impressora térmica
- Aplicativo mobile
- Backup automático
- Integração WhatsApp
-📄 Licença
+Sobe PostgreSQL 16 + back-end no perfil `prod`:
 
-Sistema proprietário — CaixaBsb G.F. © 2026
-Todos os direitos reservados.
+```bash
+export JWT_SECRET='<segredo-longo-e-aleatorio>'
+export DB_PASS='<senha-do-banco>'
+docker compose up -d --build
+```
+
+API em `http://localhost:8080`.
+
+> ⚠️ O `docker-compose.yml` atual ainda não repassa
+> `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` e `APP_SEED_LOJAS` ao container
+> do back-end. Para o primeiro acesso via Docker, acrescente essas três
+> variáveis ao bloco `environment` do serviço `backend` (sem commitar os
+> valores) ou suba uma vez pela Opção 2 para criar o administrador.
+> Troque também os valores padrão de desenvolvimento do compose antes de
+> qualquer uso fora da sua máquina.
+
+### Opção 2 — Maven, perfil `dev` (H2 em memória)
+
+Ideal para desenvolver e testar rápido, sem instalar banco:
+
+```bash
+cd backend
+export JWT_SECRET='<segredo-longo-e-aleatorio>'
+export APP_ADMIN_EMAIL='admin@exemplo.com'
+export APP_ADMIN_PASSWORD='<senha-com-12-ou-mais-caracteres>'
+export APP_SEED_LOJAS=true
+mvn spring-boot:run
+```
+
+- API: `http://localhost:8080`
+- Console H2 (só no perfil `dev`): `http://localhost:8080/h2-console`
+  (JDBC URL `jdbc:h2:mem:mercadofacildb`, usuário `sa`, senha vazia)
+
+### Opção 3 — Maven, perfil `prod` (PostgreSQL)
+
+```bash
+cd backend
+export SPRING_PROFILES_ACTIVE=prod
+export JWT_SECRET='<segredo-longo-e-aleatorio>'
+export DB_HOST=localhost DB_PORT=5432 DB_NAME=caixabsbdb
+export DB_USER=postgres DB_PASS='<senha-do-banco>'
+export APP_ADMIN_EMAIL='admin@exemplo.com'
+export APP_ADMIN_PASSWORD='<senha-com-12-ou-mais-caracteres>'
+mvn spring-boot:run
+```
+
+No perfil `prod`, o Hibernate roda com `ddl-auto: validate` (não altera o
+schema sozinho) e o console H2 fica desabilitado.
+
+### Front-end
+
+A interface Angular vive em repositório próprio:
+**[VictorAlves94/mercado-facilV3-Front](https://github.com/VictorAlves94/mercado-facilV3-Front)**.
+Com a API no ar, siga o README de lá (`npm install` + `ng serve`,
+`http://localhost:4200`).
+
+## 🔗 Principais endpoints
+
+Base: `/api/v1`. Rotas operacionais exigem `Authorization: Bearer <token>`
+e header `X-Loja-Id: <id da loja>`.
+
+| Módulo | Endpoints |
+|---|---|
+| Auth | `POST /auth/login` · `GET /auth/me` · `POST /auth/autorizar` |
+| Lojas | `GET /lojas` · `GET /lojas/{id}` · `POST /lojas`¹ · `PUT /lojas/{id}`¹ · `PATCH /lojas/{id}/status`¹ |
+| Usuários | `GET/POST /usuarios`¹ · `GET/PUT /usuarios/{id}`¹ · `PATCH /usuarios/{id}/status`¹ · `PATCH /usuarios/minha-senha` |
+| Dashboard | `GET /dashboard/resumo` |
+| Produtos | `GET /produtos` · `GET /produtos/{id}` · `GET /produtos/codigo-barras/{codigo}` · `POST/PUT/DELETE /produtos...`² · `PATCH /produtos/{id}/estoque`² · `GET /produtos/{id}/movimentacoes` · `GET /produtos/alertas` · `GET /produtos/estoque-baixo` · `GET /produtos/vencidos` · `GET /produtos/validade-proxima` |
+| Categorias | `GET /categorias` · `GET /categorias/{id}` · `POST/PUT /categorias...`² · `DELETE /categorias/{id}`¹ |
+| Vendas | `POST /vendas` · `GET /vendas/{id}` · `GET /vendas/numero/{numero}` · `GET /vendas/caixa/{caixaId}` · `GET /vendas/hoje` · `POST /vendas/{id}/cancelar`³ |
+| Caixa | `GET /caixa/status` · `GET /caixa/atual` · `GET /caixa/historico` · `GET /caixa/{id}` · `POST /caixa/abrir` · `POST /caixa/fechar` · `POST /caixa/movimentacao`³ · `GET /caixa/{id}/movimentacoes` |
+| Fiado | `GET/POST /fiado` · `GET/PUT /fiado/{id}` · `GET/POST /fiado/{id}/lancamentos` · `POST /fiado/{id}/bloquear` · `POST /fiado/{id}/desbloquear` · `POST /fiado/{id}/quitar` · `POST /fiado/{id}/reativar` |
+| Financeiro | `GET /financeiro/tipos-despesa` · `GET/POST /financeiro/despesas` · `GET/PUT/DELETE /financeiro/despesas/{id}` · `GET /financeiro/saldo-hoje` · `GET /financeiro/relatorio/hoje` · `GET /financeiro/relatorio/mes` · `GET /financeiro/relatorio/periodo` |
+| Relatórios | `GET /relatorios/vendas/hoje` · `GET /relatorios/vendas/semana` · `GET /relatorios/vendas/mes` · `GET /relatorios/vendas/periodo` |
+| Auditoria | `GET /auditoria`² · `GET /auditoria/entidade/{entidade}/{id}`² · `GET /auditoria/suspeitas`² · `GET /auditoria/cancelamentos-por-operador`² |
+
+¹ Somente ADMIN. ² ADMIN ou GERENTE. ³ Operador precisa de autorização de
+gerente/admin da mesma loja (credenciais no corpo da requisição).
+
+## 🧪 Testes e CI
+
+São **173 testes automatizados** em 23 classes (serviços, controllers,
+entidades e handler de exceções), rodando sobre H2:
+
+```bash
+cd backend
+mvn test
+```
+
+O **GitHub Actions** roda a suíte a cada push na `master` (e em branches
+`fix/**`) e em pull requests que tocam `backend/**` — workflow
+[Backend CI](https://github.com/VictorAlves94/mercado-facilV3/actions/workflows/backend-ci.yml),
+JDK Temurin 17 com cache do Maven.
+
+## 🗓️ Changelog
+
+### 31/12/2026 — Isolamento entre lojas em todos os módulos
+- Auditoria de 30/12/2026 encontrou acessos diretos por ID sem conferência
+  da loja do recurso em vários módulos (produtos/estoque, vendas, caixa,
+  fiado, financeiro, relatórios, auditoria e autorização). Correção
+  mergeada na `master` pelo
+  [PR #4](https://github.com/VictorAlves94/mercado-facilV3/pull/4):
+  só o **ADMIN** acessa todas as lojas; gerente e operador só alcançam
+  registros da própria loja, mesmo chamando a API direto pelo ID.
+  Código de barras passou a ser único dentro da loja e a auditoria ganhou
+  o vínculo com a loja. Suíte subiu para 173 testes, com 15 testes novos
+  dedicados ao isolamento.
+
+### 29/12/2026 — Cancelar venda com autorização do gerente
+- Operador só cancela venda com credenciais válidas de gerente/admin da
+  mesma loja (mesmo padrão da sangria); quem autorizou fica na auditoria
+  e o estoque é devolvido (PR #3).
+
+### 27/12/2026 — Sangria/suprimento com autorização do gerente
+- Fechada no back-end a brecha em que a trava de sangria existia só na
+  tela: operador agora precisa de autorização de gerente/admin da mesma
+  loja, com mensagens de erro claras para o usuário do caixa (PR #2).
+
+### 26/12/2026 — Segurança multi-loja e fim do admin padrão
+- Validação do vínculo usuário ↔ loja e remoção do administrador padrão
+  hardcoded: o primeiro admin passou a nascer de
+  `APP_ADMIN_EMAIL`/`APP_ADMIN_PASSWORD`, e as lojas de exemplo só com
+  `APP_SEED_LOJAS=true` (PR #1).
+- CI do back-end no GitHub Actions e suíte de testes revisada.
+
+## 🗺️ Próximos passos
+
+- [ ] Migrations de banco (Flyway) no lugar de `ddl-auto`
+- [ ] Testes de integração da API
+- [ ] Relatórios em PDF e impressão térmica de comprovante
+- [ ] Backup automático do banco
+
+## 📄 Licença
+
+Sistema proprietário — CaixaBsb G.F. © 2026. Todos os direitos reservados.
+
+---
+
+<div align="center">
+
+Desenvolvido por **Victor Alves** — Java back-end ·
+[GitHub](https://github.com/VictorAlves94)
+
+</div>
