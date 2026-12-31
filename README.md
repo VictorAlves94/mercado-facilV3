@@ -324,6 +324,73 @@ JDK Temurin 17 com cache do Maven.
   `APP_SEED_LOJAS=true` (PR #1).
 - CI do back-end no GitHub Actions e suíte de testes revisada.
 
+## 🧾 NFC-e (nota fiscal do consumidor)
+
+Módulo fiscal para emitir **NFC-e (modelo 65, leiaute 4.00)** a partir de uma
+venda finalizada: configuração fiscal por loja, dados fiscais por produto
+(NCM, CFOP, CST/CSOSN, origem, alíquotas), geração do XML com chave de acesso
+de 44 dígitos e QR Code, assinatura com certificado **A1**, cliente SOAP da
+SEFAZ (autorização, cancelamento, inutilização e status do serviço),
+contingência offline (`tpEmis=9`) e os dados do **DANFE** em JSON para o
+front imprimir na térmica (ESC/POS é do front).
+
+> **Limite honesto:** sem os dados fiscais da loja, o certificado A1 e o CSC
+> da SEFAZ, **nenhuma nota real é emitida**. Por padrão o sistema roda em
+> **modo simulado** (`FISCAL_MODO=SIMULADO`): as notas são geradas e marcadas
+> como `SIMULADO`, sem valor fiscal. Sem certificado, a nota fica `PENDENTE`
+> com a mensagem "aguardando certificado" — nunca é dada como autorizada.
+
+### Como uma loja ativa a emissão de verdade
+
+1. **Contador primeiro:** ele define regime tributário, NCM/CFOP/CST ou CSOSN
+   e alíquotas de cada produto. O sistema valida o formato, não a
+   classificação tributária.
+2. **Certificado digital A1** (arquivo `.pfx`) no CNPJ da loja.
+3. **CSC** (Código de Segurança do Contribuinte) e o identificador dele,
+   gerados no portal da SEFAZ do estado — é o segredo do QR Code.
+4. **Cadastrar a configuração fiscal da loja** (`PUT /api/v1/fiscal/lojas/{id}/configuracao`,
+   ADMIN/GERENTE da própria loja): CNPJ, inscrição estadual, razão social,
+   endereço, município IBGE/UF, regime, série, próximo número, ambiente e
+   o identificador do CSC. **CSC, certificado e senha nunca vão para o banco
+   nem para a API** — ficam em variáveis de ambiente por loja:
+   `FISCAL_LOJA_{id}_CSC`, `FISCAL_LOJA_{id}_CERT_SENHA` e
+   `FISCAL_LOJA_{id}_CERT_BASE64` (ou `FISCAL_LOJA_{id}_CERT_CAMINHO`).
+5. **Cadastrar os dados fiscais dos produtos**
+   (`PUT /api/v1/fiscal/produtos/{id}`).
+6. **Homologação primeiro:** ambiente `HOMOLOGACAO` + `FISCAL_MODO=REAL`
+   até a SEFAZ autorizar notas de teste sem rejeição. Só depois trocar a
+   loja para `PRODUCAO` (série/numeração próprias, combinadas com o contador).
+7. Antes de subir a versão em produção, aplicar a migração
+   `backend/src/main/resources/db/migration/manual/V20261231_02__nfce_fiscal.sql`
+   (o perfil `prod` usa `ddl-auto: validate`).
+
+### Endpoints fiscais
+
+Base `/api/v1/fiscal`. Configuração, produto fiscal, cancelamento e
+inutilização: **ADMIN/GERENTE da própria loja**. Emitir, listar, DANFE:
+qualquer perfil autenticado da própria loja (operador emite no balcão).
+O isolamento entre lojas vale também aqui, inclusive por ID direto.
+
+| Ação | Endpoint |
+|---|---|
+| Configuração da loja | `GET/PUT /fiscal/lojas/{lojaId}/configuracao` |
+| Status da SEFAZ | `GET /fiscal/lojas/{lojaId}/status-sefaz` |
+| Inutilizar numeração | `POST /fiscal/lojas/{lojaId}/inutilizar` |
+| Dados fiscais do produto | `GET/PUT /fiscal/produtos/{produtoId}` |
+| Emitir NFC-e da venda | `POST /fiscal/vendas/{vendaId}/emitir` (CPF opcional, `contingencia: true` emite offline) |
+| Notas | `GET /fiscal/notas` · `GET /fiscal/notas/{id}` · `GET /fiscal/notas/{id}/xml` |
+| DANFE (dados p/ imprimir) | `GET /fiscal/notas/{id}/danfe` |
+| Cancelar na SEFAZ | `POST /fiscal/notas/{id}/cancelar` (justificativa de 15–255 caracteres) |
+
+Status da nota: `PENDENTE` (ex.: aguardando certificado/CSC), `AUTORIZADA`,
+`REJEITADA` (com a mensagem da SEFAZ), `CONTINGENCIA` (offline, transmitir
+depois) e `CANCELADA`. Endpoints da SEFAZ e URLs de consulta do QR Code
+variam por UF e podem ser sobrescritos por ambiente
+(`FISCAL_ENDPOINT_{UF}_{SERVICO}_{AMBIENTE}`, `FISCAL_URL_CONSULTA_{UF}_{AMBIENTE}`)
+sem recompilar. Grupos especiais de imposto (ICMS-ST, FCP, DIFAL) ainda não
+são gerados — produto com ST precisa de revisão do contador antes de emitir
+em produção.
+
 ## 🗺️ Próximos passos
 
 - [ ] Migrations de banco (Flyway) no lugar de `ddl-auto`
