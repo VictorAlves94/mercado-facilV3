@@ -36,6 +36,11 @@ app:
   seed:
     # Lojas de exemplo só com APP_SEED_LOJAS=true (desenvolvimento).
     lojas: ${APP_SEED_LOJAS:false}
+  fiscal:
+    # NFC-e: SIMULADO (padrão) não envia nada à SEFAZ. REAL exige, por loja,
+    # certificado A1 + CSC em variáveis de ambiente (ver README, seção NFC-e).
+    modo: ${FISCAL_MODO:SIMULADO}
+    timeout-segundos: ${FISCAL_TIMEOUT_SEGUNDOS:30}
   versao: 1.0.0
 
 ---
