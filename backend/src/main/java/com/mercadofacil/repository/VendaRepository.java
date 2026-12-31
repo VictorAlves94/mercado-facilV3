@@ -39,7 +39,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     WHERE v.criadoEm >= :inicio
       AND v.criadoEm < :fim
       AND v.status = 'FINALIZADA'
-      AND v.loja.id = :lojaId
+      AND (:lojaId IS NULL OR v.loja.id = :lojaId)
 """)
     BigDecimal sumTotalNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
@@ -52,7 +52,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     WHERE v.criadoEm >= :inicio
       AND v.criadoEm < :fim
       AND v.status = 'FINALIZADA'
-      AND v.loja.id = :lojaId
+      AND (:lojaId IS NULL OR v.loja.id = :lojaId)
 """)
     long countFinalizadasNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
@@ -68,7 +68,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     WHERE v.criadoEm >= :inicio
       AND v.criadoEm < :fim
       AND v.status = 'FINALIZADA'
-      AND v.loja.id = :lojaId
+      AND (:lojaId IS NULL OR v.loja.id = :lojaId)
 """)
     BigDecimal sumTotalNoPeriodoPorLoja(
             @Param("inicio") LocalDateTime inicio,
@@ -81,7 +81,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     WHERE v.criadoEm >= :inicio
       AND v.criadoEm < :fim
       AND v.status = 'FINALIZADA'
-      AND v.loja.id = :lojaId
+      AND (:lojaId IS NULL OR v.loja.id = :lojaId)
 """)
     long countFinalizadasNoPeriodoPorLoja(
             @Param("inicio") LocalDateTime inicio,
@@ -108,11 +108,13 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
           AND v.criadoEm < :fim
           AND v.status = 'FINALIZADA'
           AND v.formaPagamento = :forma
+          AND (:lojaId IS NULL OR v.loja.id = :lojaId)
     """)
     BigDecimal sumTotalPorFormaPagamento(
             @Param("inicio") LocalDateTime inicio,
             @Param("fim")    LocalDateTime fim,
-            @Param("forma")  Venda.FormaPagamento forma);
+            @Param("forma")  Venda.FormaPagamento forma,
+            @Param("lojaId") Long lojaId);
 
     @Query("""
         SELECT COALESCE(AVG(v.valorTotal), 0)
@@ -132,12 +134,14 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
           AND i.venda.criadoEm < :fim
           AND i.venda.status = 'FINALIZADA'
           AND i.status = 'ATIVO'
+          AND (:lojaId IS NULL OR i.venda.loja.id = :lojaId)
         GROUP BY i.produto.id, i.produto.nome
         ORDER BY total DESC
     """)
     List<Object[]> findProdutosMaisVendidos(
             @Param("inicio") LocalDateTime inicio,
             @Param("fim")    LocalDateTime fim,
+            @Param("lojaId") Long lojaId,
             Pageable pageable);
 
     @Query("""
@@ -146,10 +150,12 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         WHERE v.criadoEm >= :inicio
           AND v.criadoEm < :fim
           AND v.status = 'CANCELADA'
+          AND (:lojaId IS NULL OR v.loja.id = :lojaId)
     """)
     long countCanceladasNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fim")    LocalDateTime fim);
+            @Param("fim")    LocalDateTime fim,
+            @Param("lojaId") Long lojaId);
 
     @Query("""
         SELECT COALESCE(SUM(v.valorTotal), 0)
@@ -157,8 +163,10 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         WHERE v.criadoEm >= :inicio
           AND v.criadoEm < :fim
           AND v.status = 'CANCELADA'
+          AND (:lojaId IS NULL OR v.loja.id = :lojaId)
     """)
     BigDecimal sumCanceladasNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fim")    LocalDateTime fim);
+            @Param("fim")    LocalDateTime fim,
+            @Param("lojaId") Long lojaId);
 }

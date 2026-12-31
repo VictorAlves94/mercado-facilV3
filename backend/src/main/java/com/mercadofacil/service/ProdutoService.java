@@ -82,10 +82,11 @@ public class ProdutoService {
     @Transactional
     public ProdutoResponse criar(ProdutoRequest request) {
         validarPrecos(request);
-        validarCodigoBarras(request.codigoBarras(), null);
+        Loja loja = lojaService.getLojaDoUsuarioLogado();
+        validarCodigoBarras(request.codigoBarras(), null,
+                loja != null ? loja.getId() : null);
 
         Categoria categoria = resolverCategoria(request.categoriaId());
-        Loja loja = lojaService.getLojaDoUsuarioLogado();
         Produto produto = buildProduto(new Produto(), request, categoria, loja);
 
         Produto salvo = produtoRepository.save(produto);
@@ -105,7 +106,8 @@ public class ProdutoService {
     public ProdutoResponse atualizar(Long id, ProdutoRequest request) {
         Produto produto = findAtivoOrThrow(id);
         validarPrecos(request);
-        validarCodigoBarras(request.codigoBarras(), id);
+        validarCodigoBarras(request.codigoBarras(), id,
+                produto.getLoja() != null ? produto.getLoja().getId() : null);
         String nomeBefore = produto.getNome();
 
         Categoria categoria = resolverCategoria(request.categoriaId());
@@ -193,6 +195,7 @@ public class ProdutoService {
         Produto p = produtoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto", id));
         if (!p.isAtivo()) throw new ResourceNotFoundException("Produto", id);
+        lojaService.validarAcessoLoja(p.getLoja());
         return p;
     }
 
@@ -220,13 +223,17 @@ public class ProdutoService {
         }
     }
 
-    private void validarCodigoBarras(String codigo, Long idAtual) {
+    // Código de barras é único apenas dentro da mesma loja: produto de
+    // outra loja não bloqueia o cadastro nem vaza a existência dele.
+    private void validarCodigoBarras(String codigo, Long idAtual, Long lojaId) {
         if (codigo == null || codigo.isBlank()) return;
-        produtoRepository.findByCodigoBarras(codigo).ifPresent(p -> {
-            if (!p.getId().equals(idAtual)) {
-                throw new BusinessException("Código de barras '" + codigo + "' já está em uso.");
-            }
-        });
+        produtoRepository.findByCodigoBarrasNaLoja(codigo, lojaId).stream()
+                .filter(p -> !p.getId().equals(idAtual))
+                .findFirst()
+                .ifPresent(p -> {
+                    throw new BusinessException(
+                            "Código de barras '" + codigo + "' já está em uso nesta loja.");
+                });
     }
 
     private Categoria resolverCategoria(Long categoriaId) {

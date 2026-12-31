@@ -22,7 +22,7 @@ public interface DespesaRepository extends JpaRepository<Despesa, Long> {
     FROM Despesa d
     WHERE d.dataDespesa >= :inicio
       AND d.dataDespesa <= :fim
-      AND d.loja.id = :lojaId
+      AND (:lojaId IS NULL OR d.loja.id = :lojaId)
 """)
     BigDecimal sumTotalNoPeriodo(
             @Param("inicio") LocalDate inicio,
@@ -34,7 +34,7 @@ public interface DespesaRepository extends JpaRepository<Despesa, Long> {
         FROM Despesa d
         WHERE d.dataDespesa >= :inicio
           AND d.dataDespesa <= :fim
-          AND d.loja.id = :lojaId
+          AND (:lojaId IS NULL OR d.loja.id = :lojaId)
     """)
     BigDecimal sumTotalNoPeriodoPorLoja(
             @Param("inicio") LocalDate inicio,
@@ -50,7 +50,7 @@ public interface DespesaRepository extends JpaRepository<Despesa, Long> {
         FROM Despesa d
         WHERE d.dataDespesa >= :inicio
           AND d.dataDespesa <= :fim
-          AND d.loja.id = :lojaId
+          AND (:lojaId IS NULL OR d.loja.id = :lojaId)
         GROUP BY d.tipoDespesa.nome
         ORDER BY SUM(d.valor) DESC
     """)
@@ -68,7 +68,7 @@ public interface DespesaRepository extends JpaRepository<Despesa, Long> {
         FROM Despesa d
         WHERE d.dataDespesa >= :inicio
           AND d.dataDespesa <= :fim
-          AND d.loja.id = :lojaId
+          AND (:lojaId IS NULL OR d.loja.id = :lojaId)
         GROUP BY d.dataDespesa
         ORDER BY d.dataDespesa ASC
     """)

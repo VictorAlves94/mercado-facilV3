@@ -95,7 +95,7 @@ class ProdutoServiceTest {
         @DisplayName("Deve criar produto com dados válidos")
         void criar_dadosValidos_retornaProduto() {
             when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoriaMock));
-            when(produtoRepository.findByCodigoBarras(anyString())).thenReturn(Optional.empty());
+            when(produtoRepository.findByCodigoBarrasNaLoja(anyString(), any())).thenReturn(List.of());
             when(produtoRepository.save(any())).thenReturn(produtoMock);
 
             ProdutoResponse resp = produtoService.criar(requestValido);
@@ -121,8 +121,8 @@ class ProdutoServiceTest {
         @Test
         @DisplayName("Deve lançar exceção se código de barras duplicado")
         void criar_codigoBarrasDuplicado_lancaBusinessException() {
-            when(produtoRepository.findByCodigoBarras("7891000100103"))
-                    .thenReturn(Optional.of(Produto.builder().id(99L).build()));
+            when(produtoRepository.findByCodigoBarrasNaLoja(eq("7891000100103"), any()))
+                    .thenReturn(List.of(Produto.builder().id(99L).build()));
             when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoriaMock));
 
             assertThatThrownBy(() -> produtoService.criar(requestValido))

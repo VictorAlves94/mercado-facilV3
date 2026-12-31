@@ -150,8 +150,8 @@ class CaixaServiceTest {
                     .thenReturn(Optional.of(caixaAbertoMock));
             when(vendaRepository.findFinalizadasNoPeriodo(any(), any()))
                     .thenReturn(List.of(
-                            Venda.builder().id(1L).valorTotal(new BigDecimal("350.00")).build(),
-                            Venda.builder().id(2L).valorTotal(new BigDecimal("350.00")).build()
+                            Venda.builder().id(1L).caixa(caixaAbertoMock).valorTotal(new BigDecimal("350.00")).build(),
+                            Venda.builder().id(2L).caixa(caixaAbertoMock).valorTotal(new BigDecimal("350.00")).build()
                     ));
             when(caixaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

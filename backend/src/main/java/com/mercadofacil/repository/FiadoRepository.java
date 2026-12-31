@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface FiadoRepository extends JpaRepository<Fiado, Long> {
@@ -25,7 +24,7 @@ public interface FiadoRepository extends JpaRepository<Fiado, Long> {
             @Param("nome") String nome
     );
 
-    Optional<Fiado> findByNomeClienteIgnoreCaseAndStatus(
+    List<Fiado> findAllByNomeClienteIgnoreCaseAndStatus(
             String nomeCliente,
             Fiado.StatusFiado status
     );
@@ -58,7 +57,7 @@ public interface FiadoRepository extends JpaRepository<Fiado, Long> {
         FROM Fiado f
         WHERE f.status = 'ATIVO'
           AND f.saldoDevedor > 0
-          AND f.loja.id = :lojaId
+          AND (:lojaId IS NULL OR f.loja.id = :lojaId)
     """)
     BigDecimal sumSaldoDevedorAtivoPorLoja(
             @Param("lojaId") Long lojaId
@@ -69,7 +68,7 @@ public interface FiadoRepository extends JpaRepository<Fiado, Long> {
         FROM Fiado f
         WHERE f.status = 'ATIVO'
           AND f.saldoDevedor > 0
-          AND f.loja.id = :lojaId
+          AND (:lojaId IS NULL OR f.loja.id = :lojaId)
     """)
     long countClientesComSaldoAtivoPorLoja(
             @Param("lojaId") Long lojaId

@@ -33,13 +33,13 @@ class RelatorioVendasServiceTest {
     void setUp() {
         when(vendaRepository.sumTotalNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("1500.00"));
         when(vendaRepository.countFinalizadasNoPeriodo(any(), any(), any())).thenReturn(10L);
-        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.DINHEIRO))).thenReturn(new BigDecimal("600.00"));
-        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.PIX))).thenReturn(new BigDecimal("500.00"));
-        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.CARTAO_DEBITO))).thenReturn(new BigDecimal("250.00"));
-        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.CARTAO_CREDITO))).thenReturn(new BigDecimal("150.00"));
-        when(vendaRepository.countCanceladasNoPeriodo(any(), any())).thenReturn(1L);
-        when(vendaRepository.sumCanceladasNoPeriodo(any(), any())).thenReturn(new BigDecimal("29.99"));
-        when(vendaRepository.findProdutosMaisVendidos(any(), any(), any(Pageable.class))).thenReturn(List.of());
+        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.DINHEIRO), any())).thenReturn(new BigDecimal("600.00"));
+        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.PIX), any())).thenReturn(new BigDecimal("500.00"));
+        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.CARTAO_DEBITO), any())).thenReturn(new BigDecimal("250.00"));
+        when(vendaRepository.sumTotalPorFormaPagamento(any(), any(), eq(Venda.FormaPagamento.CARTAO_CREDITO), any())).thenReturn(new BigDecimal("150.00"));
+        when(vendaRepository.countCanceladasNoPeriodo(any(), any(), any())).thenReturn(1L);
+        when(vendaRepository.sumCanceladasNoPeriodo(any(), any(), any())).thenReturn(new BigDecimal("29.99"));
+        when(vendaRepository.findProdutosMaisVendidos(any(), any(), any(), any(Pageable.class))).thenReturn(List.of());
     }
 
     @Nested @DisplayName("Relatório por período")

@@ -1,8 +1,11 @@
 package com.mercadofacil.service;
+import com.mercadofacil.config.LojaContext;
 import com.mercadofacil.entity.AuditLog;
 import com.mercadofacil.entity.AuditLog.TipoAcao;
+import com.mercadofacil.entity.Loja;
 import com.mercadofacil.entity.Usuario;
 import com.mercadofacil.repository.AuditLogRepository;
+import com.mercadofacil.repository.LojaRepository;
 import com.mercadofacil.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +20,7 @@ public class AuditService {
 
     private final AuditLogRepository auditLogRepository;
     private final UsuarioRepository usuarioRepository;
+    private final LojaRepository lojaRepository;
 
     // ── Método genérico (todos os outros chamam este) ─────────────
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -28,6 +32,7 @@ public class AuditService {
 
         AuditLog registro = AuditLog.builder()
                 .usuario(usuario)
+                .loja(resolverLoja(usuario))
                 .usuarioNome(usuario != null ? usuario.getNome() : "Sistema")
                 .acao(acao)
                 .entidade(entidade)
@@ -168,6 +173,16 @@ public class AuditService {
     }
 
     // ── Helpers privados ──────────────────────────────────────────
+
+    // Loja da ação: header X-Loja-Id da requisição (ADMIN atuando numa
+    // loja) ou, sem header, a loja vinculada ao usuário.
+    private Loja resolverLoja(Usuario usuario) {
+        Long lojaIdContexto = LojaContext.get();
+        if (lojaIdContexto != null) {
+            return lojaRepository.findById(lojaIdContexto).orElse(null);
+        }
+        return usuario != null ? usuario.getLojaAtual() : null;
+    }
 
     private Usuario getUsuarioAtual() {
         try {
