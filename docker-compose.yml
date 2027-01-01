@@ -34,6 +34,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+      APP_SEED_LOJAS: ${APP_SEED_LOJAS:-false}
     ports:
       - "8080:8080"
     depends_on:
