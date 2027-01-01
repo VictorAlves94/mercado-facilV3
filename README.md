@@ -202,18 +202,20 @@ Sobe PostgreSQL 16 + back-end no perfil `prod`:
 ```bash
 export JWT_SECRET='<segredo-longo-e-aleatorio>'
 export DB_PASS='<senha-do-banco>'
+export APP_ADMIN_EMAIL='admin@exemplo.com'
+export APP_ADMIN_PASSWORD='<senha-forte-com-12-ou-mais-caracteres>'
+# opcional, só em desenvolvimento: export APP_SEED_LOJAS=true
 docker compose up -d --build
 ```
 
 API em `http://localhost:8080`.
 
-> ⚠️ O `docker-compose.yml` atual ainda não repassa
-> `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` e `APP_SEED_LOJAS` ao container
-> do back-end. Para o primeiro acesso via Docker, acrescente essas três
-> variáveis ao bloco `environment` do serviço `backend` (sem commitar os
-> valores) ou suba uma vez pela Opção 2 para criar o administrador.
-> Troque também os valores padrão de desenvolvimento do compose antes de
-> qualquer uso fora da sua máquina.
+> O `docker-compose.yml` repassa `APP_ADMIN_EMAIL`,
+> `APP_ADMIN_PASSWORD` e `APP_SEED_LOJAS` do ambiente para o container do
+> back-end — nenhum valor fica no código. Defina as duas primeiras antes da
+> primeira subida para criar o administrador. Troque também os valores
+> padrão de desenvolvimento do compose antes de qualquer uso fora da sua
+> máquina.
 
 ### Opção 2 — Maven, perfil `dev` (H2 em memória)
 
